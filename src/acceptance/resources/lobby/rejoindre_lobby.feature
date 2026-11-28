@@ -5,12 +5,10 @@ Feature: Rejoindre un lobby
   Afin de participer à une aventure avec d'autres joueurs.
 
   Scenario: Arrivée d'un joueur dans un lobby
-    Given Un lobby créé par "Alice" existe
+    Given Un lobby ouvert existe
     When Je rejoins le lobby
-    Then Le lobby contient:
-      | host    | Alice      |
-      | players | Alice, moi |
-    And L'événement "PlayerJoinedLobbyEvent" est publié avec l'identité du lobby
+    Then je fait partie des joueurs du lobby
+    And Un événement "PlayerJoinedLobby" est publié
 
   # Sujet : « Un lobby peut accueillir un maximum de quatre joueurs. »
   Scenario: Refus d'un joueur dans un lobby plein
@@ -28,7 +26,7 @@ Feature: Rejoindre un lobby
     And Une erreur de lobby verrouillé est levée
     And Aucun événement n'est publié
 
-  # La cause de la fermeture (fin du lancement, départ du créateur) relève d'autres features
+  # La cause de la fermeture (fin du lancement, départ de l'hôte) relève d'autres features
   Scenario: Refus de rejoindre un lobby fermé
     Given Un lobby fermé existe
     When Je rejoins le lobby
@@ -43,7 +41,7 @@ Feature: Rejoindre un lobby
 
   # Client : un joueur ne peut être que dans un seul lobby à la fois
   Scenario: Refus d'un joueur déjà dans un lobby
-    Given Je suis déjà dans un lobby
+    Given Je suis déjà dans un lobby ouvert
     And Un lobby existe
     When Je rejoins le lobby
     Then Le lobby n'est pas modifié

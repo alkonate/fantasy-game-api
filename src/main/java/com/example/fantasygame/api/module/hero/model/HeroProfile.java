@@ -36,7 +36,7 @@ public final class HeroProfile {
     /** New profile: level 1, 0 XP. */
     public static HeroProfile create(PlayerId playerId, Name name, Species species,
                                      HeroClass heroClass, Abilities chosenAbilities) {
-        Objects.requireNonNull(playerId, "playerId is required");
+        Objects.requireNonNull(playerId, "host is required");
         Objects.requireNonNull(name, "name is required");
         Objects.requireNonNull(species, "species is required");
         Objects.requireNonNull(heroClass, "heroClass is required");

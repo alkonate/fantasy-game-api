@@ -5,14 +5,14 @@ import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
 import java.time.Instant;
 import java.util.UUID;
 
-public record LobbyCreatedIntegrationEvent(UUID eventId,
-                                           String eventType,
-                                           Instant occurredOn,
-                                           Payload payload) implements IntegrationEvent {
+public record LobbyOpenedIntegrationEvent(UUID eventId,
+                                          String eventType,
+                                          Instant occurredOn,
+                                          Payload payload) implements IntegrationEvent {
 
-    public LobbyCreatedIntegrationEvent(Payload payload) {
+    public LobbyOpenedIntegrationEvent(Payload payload) {
         this(UUID.randomUUID(),
-                "LobbyCreatedEvent",
+                "LobbyOpenedEvent",
                 Instant.now(),
                 payload);
     }
