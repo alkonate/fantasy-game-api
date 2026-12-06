@@ -1,56 +1,121 @@
 package com.example.fantasygame.api.module.lobby.step;
 
 import com.example.fantasygame.api.module.lobby.context.LobbyCucumberContext;
-import com.example.fantasygame.api.module.lobby.model.exception.PlayerAlreadyInLobbyException;
+import com.example.fantasygame.api.module.lobby.model.Error.LobbyFullException;
+import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotFoundException;
+import com.example.fantasygame.api.module.lobby.model.Error.PlayerInLobbyOrMatchException;
+import com.example.fantasygame.api.module.lobby.model.Lobby;
+import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotOpenException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
+import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
+import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenIntegrationEvent;
+import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyIntegrationEvent;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class LobbyThenSteps {
+    private static final int SOLO_PLAYER_COUNT = 1;
 
     private final LobbyCucumberContext ctx;
 
     public LobbyThenSteps(LobbyCucumberContext context) {
-        ctx = context;
+        this.ctx = context;
     }
 
     @Then("Le lobby est ouvert")
-    public void LobbyEstOuvert() {
-        var lobby = ctx.getRepository().getLobby(ctx.getCurrentLobbyId());
-        assertEquals(LobbyStatus.OPEN, lobby.getStatus(), "Lobby not open");
+    public void lobbyEstOuvert() {
+        Lobby lobby = loadTargetLobby();
+        assertEquals(LobbyStatus.OPEN, lobby.getStatus(), "Expected lobby status to be OPEN");
     }
 
-    @And("Je suis l'hôte et le seul joueur du lobby")
-    public void jeSuisLHoteEtLeSeulJoueurDuLobby() {
-        var lobby = ctx.getRepository().getLobby(ctx.getCurrentLobbyId());
-        assertEquals(ctx.getCurrentPlayerId(),lobby.getHostId(),"not the expected host");
-        assertEquals(1,lobby.getPlayers().size(),"not the expected number of players");
-        assertEquals(ctx.getSnapshot().lobbyCount() + 1,ctx.getRepository().count(),"not the expected number of lobbies");
+    @And("Le joueur est l'hôte et le seul joueur du lobby")
+    public void leJoueurEstLHoteEtLeSeulJoueurDuLobby() {
+        Lobby lobby = loadTargetLobby();
+        assertEquals(ctx.getCurrentPlayerId(), lobby.getHostId(), "Unexpected lobby host");
+        assertEquals(SOLO_PLAYER_COUNT, lobby.getPlayers().size(), "Expected exactly one player in lobby");
+        assertTrue(lobby.hasPlayer(ctx.getCurrentPlayerId()), "Current player is not in lobby players list");
     }
 
-    @And("Un événement {string} est publié")
-    public void unEvenementEstPublie(String eventType) {
-        assertEquals(ctx.getSnapshot().eventCount() + 1, ctx.getBus().count(),"not the expected number of events");
-        assertTrue((ctx.getBus().getLastEvent().getEventType().contains(eventType)),"not the expected event type");
+    @Then("Le joueur fait partie des joueurs du lobby")
+    public void leJoueurFaitPartieDesJoueursDuLobby() {
+        Lobby lobby = loadTargetLobby();
+        assertTrue(
+                lobby.hasPlayer(ctx.getCurrentPlayerId()),
+                "Expected player " + ctx.getCurrentPlayerId() + " to be a member of lobby " + ctx.getTargetLobbyId()
+        );
     }
 
-    @Then("Le lobby n'est pas ouvert")
-    public void leLobbyNEstPasOuvert() {
-        assertEquals(ctx.getSnapshot().lobbyCount(),ctx.getRepository().count(),"not the expected number of lobbies");
+    @And("Les autres services sont informés de {string}")
+    public void lesAutresServicesSontInformesDe(String eventName) {
+        switch (eventName) {
+            case "LobbyOpen" -> {
+                var payload = requireLastEvent(LobbyOpenIntegrationEvent.class).payload();
+                assertEquals(ctx.getTargetLobbyId().value(), payload.lobbyId(), "Unexpected lobbyId in LobbyOpen event");
+            }
+            case "PlayerJoinedLobby" -> {
+                var payload = requireLastEvent(PlayerJoinedLobbyIntegrationEvent.class).payload();
+                assertEquals(ctx.getTargetLobbyId().value(), payload.lobbyId(), "Unexpected lobbyId in PlayerJoinedLobby event");
+                assertEquals(ctx.getCurrentPlayerId().value(), payload.playerId(), "Unexpected playerId in PlayerJoinedLobby event");
+            }
+            default -> throw new IllegalArgumentException("Unknown Event : " + eventName);
+        }
     }
 
-    @Then("Aucun événement n'est publié")
-    public void aucunEvenementNestPublie() {
-        assertEquals(ctx.getSnapshot().eventCount(),ctx.getBus().count(),"not the expected number of events");
+    @And("La demande est refusée car {string}")
+    public void laDemandeEstRefuseeCar(String errorName) {
+        var caught = ctx.getCaughtException()
+                .orElseThrow(() -> new AssertionError("No caught exception"));
+
+        switch (errorName) {
+            case "PlayerInLobbyOrMatch" -> {
+                var ex = requireExceptionType(caught, PlayerInLobbyOrMatchException.class);
+                assertEquals(new PlayerInLobbyOrMatchException(ctx.getCurrentPlayerId()), ex, "Not the expected PlayerInMatchException");
+            }
+            case "LobbyNotOpen" -> {
+                var ex = requireExceptionType(caught, LobbyNotOpenException.class);
+                assertEquals(new LobbyNotOpenException(ctx.getTargetLobbyId()), ex, "Not the expected LobbyNotOpenException");
+            }
+            case "LobbyFull" -> {
+                var ex = requireExceptionType(caught, LobbyFullException.class);
+                assertEquals(new LobbyFullException(ctx.getTargetLobbyId()), ex, "Not the expected LobbyFullException");
+            }
+            case "LobbyNotFound" -> {
+                var ex = requireExceptionType(caught, LobbyNotFoundException.class);
+                assertEquals(
+                        new LobbyNotFoundException(ctx.getTargetLobbyId()),
+                        ex,
+                        "Not the expected LobbyNotFoundException"
+                );
+            }
+            default -> throw new IllegalArgumentException("Unknown refusal reason: " + errorName);
+        }
     }
 
-    @And("Une erreur de joueur déjà dans un lobby est levée")
-    public void uneErreurDeJoueurDejaDansUnLobbyEstLevee() {
-        ctx.getCaughtExceptionAs(PlayerAlreadyInLobbyException.class)
-                .orElseThrow(() -> new AssertionError(
-                        "Expected PlayerAlreadyInLobbyException to be thrown"
-                ));
+    private Lobby loadTargetLobby() {
+        return ctx.getRepository()
+                .findById(ctx.getTargetLobbyId())
+                .orElseThrow(() -> new AssertionError("Lobby not found: " + ctx.getTargetLobbyId()));
+    }
+
+    private <P, T extends IntegrationEvent<P>> T requireLastEvent(Class<T> eventType) {
+        T event = ctx.getBus()
+                .getLastEventAs(eventType)
+                .orElseThrow(() -> new AssertionError("No " + eventType.getSimpleName() + " was published"));
+
+        assertNotNull(event.payload(), "Event payload is null for " + eventType.getSimpleName());
+        return event;
+    }
+
+
+    private static <T extends RuntimeException> T requireExceptionType(Exception caught, Class<T> expectedType) {
+        if (!expectedType.isInstance(caught)) {
+            throw new AssertionError(
+                    "Expected " + expectedType.getSimpleName() + " but got " + caught.getClass().getSimpleName()
+                            + " (" + caught.getMessage() + ")"
+            );
+        }
+        return expectedType.cast(caught);
     }
 }

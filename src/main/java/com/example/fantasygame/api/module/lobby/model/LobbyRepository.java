@@ -8,5 +8,5 @@ import java.util.Optional;
 public interface LobbyRepository {
     Lobby save(Lobby lobby);
     Optional<Lobby> findById(LobbyId id);
-    boolean existWithPlayerId(PlayerId playerId);
+    boolean existsActiveLobbyWithPlayer(PlayerId playerId);
 }

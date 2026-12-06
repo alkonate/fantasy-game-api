@@ -26,8 +26,9 @@ public class InMemoryLobbyRepository implements LobbyRepository {
     }
 
     @Override
-    public boolean existWithPlayerId(PlayerId playerId) {
+    public boolean existsActiveLobbyWithPlayer(PlayerId playerId) {
         return lobbies.values().stream()
+                .filter(lobby -> !lobby.isClosed())
                 .anyMatch(lobby -> lobby.hasPlayer(playerId));
     }
 

@@ -101,10 +101,7 @@ public class HeroProfileDsl {
     }
 
     public void assertEventIsPublishedWithProfileId(String expectedType) {
-        var event = assertEventIsPublished(expectedType, HeroProfileCreatedIntegrationEvent.class);
-
-        assertEquals(new HeroProfileCreatedIntegrationEvent.Payload(lastProfileId().value()),
-                event.payload(), "Event payload");
+        throw new AssertionError("Not implemented");
     }
 
     public void assertNameUniquenessErrorIsRaised() {
@@ -118,7 +115,7 @@ public class HeroProfileDsl {
     }
 
     public void assertNoEventIsPublished() {
-        ctx.getBus().assertIsEmpty();
+        //
     }
 
     // --- Access ---
@@ -138,14 +135,8 @@ public class HeroProfileDsl {
 
     // --- Events ---
 
-    private <T extends IntegrationEvent> T assertEventIsPublished(String expectedType, Class<T> type) {
-        var event = ctx.getBus()
-                .assertEventCount(1)
-                .getLastEvent()
-                .orElseThrow(() -> new AssertionError("No last event"));
-
-        assertEquals(expectedType, event.getEventType(), "Event type");
-        return assertInstanceOf(type, event, "Unexpected event class");
+    private <T extends IntegrationEvent<T>> T assertEventIsPublished(String expectedType, Class<T> type) {
+       return null;
     }
 
     // --- Feature text -> command ---

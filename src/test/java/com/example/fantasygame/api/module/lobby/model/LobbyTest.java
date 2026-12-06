@@ -1,11 +1,16 @@
 package com.example.fantasygame.api.module.lobby.model;
 
+import com.example.fantasygame.api.module.lobby.model.Error.PlayerInLobbyOrMatchException;
 import com.example.fantasygame.api.module.lobby.model.entity.Player;
+import com.example.fantasygame.api.module.lobby.model.Error.LobbyFullException;
+import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotOpenException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
 import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +30,7 @@ class LobbyTest {
             assertNotNull(lobby.getId());
             assertEquals(hostId, lobby.getHostId());
             assertEquals(LobbyStatus.OPEN, lobby.getStatus());
-            assertEquals(1,lobby.getPlayers().size());
+            assertEquals(1, lobby.getPlayers().size());
         }
 
         @Test
@@ -41,6 +46,109 @@ class LobbyTest {
         @Test
         void shouldFailWhenHostIdIsNull() {
             assertThrows(NullPointerException.class, () -> Lobby.open(null));
+        }
+    }
+
+    @Nested
+    class Join {
+
+        @Test
+        void shouldAddPlayerWhenLobbyIsOpen() {
+            PlayerId hostId = PlayerId.generate();
+            PlayerId joiningPlayerId = PlayerId.generate();
+
+            Lobby lobby = Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            lobby.join(joiningPlayerId);
+
+            assertTrue(lobby.hasPlayer(joiningPlayerId));
+            assertEquals(2, lobby.getPlayers().size());
+        }
+
+        @Test
+        void shouldFailWhenJoiningPlayerIdIsNull() {
+            PlayerId hostId = PlayerId.generate();
+            Lobby lobby = Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            assertThrows(NullPointerException.class, () -> lobby.join(null));
+        }
+
+        @Test
+        void shouldFailWhenPlayerIsAlreadyInLobby() {
+            PlayerId hostId = PlayerId.generate();
+            Lobby lobby = Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            var exception = assertThrows(
+                    PlayerInLobbyOrMatchException.class,
+                    () -> lobby.join(hostId)
+            );
+
+            assertEquals(hostId, exception.getPlayerId());
+        }
+
+        @Test
+        void shouldFailWhenLobbyIsNotOpen() {
+            LobbyId lobbyId = LobbyId.generate();
+            PlayerId hostId = PlayerId.generate();
+            PlayerId joiningPlayerId = PlayerId.generate();
+
+            Lobby closedLobby = Lobby.restore()
+                    .withId(lobbyId)
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(LobbyStatus.CLOSED)
+                    .build();
+
+            LobbyNotOpenException exception = assertThrows(
+                    LobbyNotOpenException.class,
+                    () -> closedLobby.join(joiningPlayerId)
+            );
+
+            assertEquals(lobbyId, exception.getLobbyId());
+        }
+
+        @Test
+        void shouldFailWhenLobbyIsFull() {
+            LobbyId lobbyId = LobbyId.generate();
+            PlayerId hostId = PlayerId.generate();
+            PlayerId player2Id = PlayerId.generate();
+            PlayerId player3Id = PlayerId.generate();
+            PlayerId player4Id = PlayerId.generate();
+            PlayerId fifthPlayerId = PlayerId.generate();
+
+            Lobby fullLobby = Lobby.restore()
+                    .withId(lobbyId)
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(
+                            Player.of(hostId),
+                            Player.of(player2Id),
+                            Player.of(player3Id),
+                            Player.of(player4Id)
+                    ))
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            LobbyFullException exception = assertThrows(
+                    LobbyFullException.class,
+                    () -> fullLobby.join(fifthPlayerId)
+            );
+
+            assertEquals(lobbyId, exception.getLobbyId());
         }
     }
 
@@ -200,4 +308,33 @@ class LobbyTest {
         }
     }
 
+    @Nested
+    class Close {
+
+        @Test
+        void shouldBeTrueWhenLobbyIsClosed() {
+            var hostId = PlayerId.generate();
+            Lobby lobby =Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(LobbyStatus.CLOSED)
+                    .build();
+            assertTrue(lobby.isClosed(),"Should be closed");
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = LobbyStatus.class, names = {"OPEN", "LOCKED"})
+        void shouldBeFalseWhenLobbyIsNotClosed(LobbyStatus status) {
+            var hostId = PlayerId.generate();
+            Lobby lobby = Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(status)
+                    .build();
+
+            assertFalse(lobby.isClosed(), "Should not be closed when status is " + status);
+        }
+    }
 }

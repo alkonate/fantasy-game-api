@@ -1,6 +1,7 @@
 package com.example.fantasygame.api.module.lobby.context;
 
 import com.example.fantasygame.api.module.lobby.application.LobbyService;
+import com.example.fantasygame.api.module.lobby.infrastructure.FakeMatchGateway;
 import com.example.fantasygame.api.module.lobby.infrastructure.TestInMemoryEventBus;
 import com.example.fantasygame.api.module.lobby.infrastructure.TestInMemoryLobbyRepository;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
@@ -15,39 +16,36 @@ public class LobbyCucumberContext {
 
     private PlayerId currentPlayerId = PlayerId.generate();
     @Setter
-    private LobbyId currentLobbyId;
-    private Snapshot snapshot = Snapshot.empty();
+    private LobbyId targetLobbyId;
     private Object lastResult;
     private Exception caughtException;
 
     private final TestInMemoryLobbyRepository repository;
     private final TestInMemoryEventBus bus;
     private final LobbyService lobbyService;
+    private final FakeMatchGateway matchGateway;
 
-    public LobbyCucumberContext(TestInMemoryLobbyRepository repository, TestInMemoryEventBus bus, LobbyService lobbyService) {
+    public Optional<Exception> getCaughtException() {
+        if(caughtException != null) return Optional.of(caughtException);
+        return Optional.empty();
+    }
+
+    public LobbyCucumberContext(TestInMemoryLobbyRepository repository, TestInMemoryEventBus bus, LobbyService lobbyService, FakeMatchGateway matchGateway) {
         this.repository = repository;
         this.bus = bus;
         this.lobbyService = lobbyService;
+        this.matchGateway = matchGateway;
     }
 
     public void reset() {
         this.currentPlayerId = PlayerId.generate();
-        this.currentLobbyId = null;
-        this.snapshot = Snapshot.empty();
+        this.targetLobbyId = null;
         this.lastResult = null;
         this.caughtException = null;
     }
 
-    public void takeSnapshot() {
-        this.snapshot = new Snapshot(
-                repository.count(),
-                bus.count()
-        );
-    }
-
     public void prepare(ThrowingRunnable setupAction) throws Exception {
         setupAction.run();
-        takeSnapshot();
     }
 
     public <T> void execute(ThrowingSupplier<T> action) {
@@ -92,11 +90,6 @@ public class LobbyCucumberContext {
         return Optional.empty();
     }
 
-    public record Snapshot(int lobbyCount, int eventCount) {
-        public static Snapshot empty() {
-            return new Snapshot(0, 0);
-        }
-    }
 
     @FunctionalInterface
     public interface ThrowingSupplier<T> {

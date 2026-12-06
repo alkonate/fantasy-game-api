@@ -16,6 +16,5 @@ public class LobbyHooks {
         ctx.getRepository().clear();
         ctx.getBus().clear();
         ctx.reset();
-        ctx.takeSnapshot();
     }
 }

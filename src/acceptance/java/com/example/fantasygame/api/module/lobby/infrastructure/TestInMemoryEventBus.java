@@ -1,29 +1,40 @@
 package com.example.fantasygame.api.module.lobby.infrastructure;
 
-import com.example.fantasygame.api.shared.InMemoryEventBus;
 import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
+import com.example.fantasygame.api.shared.contracts.IntegrationEventBus;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
-public class TestInMemoryEventBus extends InMemoryEventBus {
-    private final List<IntegrationEvent> publishedEvents = new ArrayList<>();
+public class TestInMemoryEventBus implements IntegrationEventBus {
+
+    private final List<IntegrationEvent<?>> publishedEvents = new ArrayList<>();
 
     @Override
-    public <T extends IntegrationEvent> void publish(T event) {
+    public <T extends IntegrationEvent<?>> void publish(T event) {
+        Objects.requireNonNull(event, "event must not be null");
         publishedEvents.add(event);
-        super.publish(event);
     }
 
-    public int count() {
-        return publishedEvents.size();
+    public <T extends IntegrationEvent<?>> Optional<T> getLastEventAs(Class<T> eventType) {
+        Objects.requireNonNull(eventType, "eventType must not be null");
+        if (publishedEvents.isEmpty()) {
+            return Optional.empty();
+        }
+        IntegrationEvent<?> last = publishedEvents.get(publishedEvents.size() - 1);
+        if (!eventType.isInstance(last)) {
+            return Optional.empty();
+        }
+        return Optional.of(eventType.cast(last));
     }
 
     public void clear() {
         publishedEvents.clear();
     }
 
-    public IntegrationEvent getLastEvent() {
-        return publishedEvents.getLast();
+    public int count() {
+        return publishedEvents.size();
     }
 }
