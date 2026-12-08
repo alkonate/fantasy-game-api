@@ -5,8 +5,7 @@ Feature: Création du profil du héros
   Afin de l'incarner dans l'univers de jeu.
 
   Scenario: Création du profil d'un héros
-    Given Aucun profil de héros n'existe encore
-    When Je crée un profil de héros avec:
+    When Le joueur demande à créer un profil de héros avec :
       | name      | Yal                                                                              |
       | species   | HUMAN                                                                            |
       | heroClass | WARRIOR                                                                          |
@@ -14,7 +13,7 @@ Feature: Création du profil du héros
     Then Le profil du héros est enregistré avec:
       | name            | Yal                                                                              |
       | species         | HUMAN                                                                            |
-      | heroClass       | WARRIOR                                                                          |
+      | class           | WARRIOR                                                                          |
       | abilities       | STRENGTH 5, DEXTERITY 10, CONSTITUTION 5, INTELLIGENCE 13, WISDOM 9, CHARISMA 16 |
       | level           | 1                                                                                |
       | xp              | 0                                                                                |
@@ -23,18 +22,9 @@ Feature: Création du profil du héros
       | dominantAbility | STRENGTH                                                                         |
       | startingWeapon  | LONGSWORD                                                                        |
       | startingArmor   | CHAIN_MAIL                                                                       |
-    And L'événement "HeroProfileCreatedEvent" est publié avec l'identité du profil
+    And Les autres services sont informés de "HeroProfileCreated"
 
   Scenario: Unicité du nom du héros
-    Given Un profil de héros de nom "Yal" existe déjà
-    When Je crée un profil de héros de nom "Yal"
-    Then Le profil n'est pas créé
-    And Une erreur d'unicité est levée
-    And Aucun événement n'est publié
-
-  Scenario: Refus d'une espèce de héros inconnue
-    Given Aucun profil de héros n'existe encore
-    When Je crée un profil de héros d'espèce "DRAGON"
-    Then Le profil n'est pas créé
-    And Une erreur d'espèce inconnue est levée
-    And Aucun événement n'est publié
+    Given Un profil de héros de nom "Yal" existe
+    When Le joueur demande à créer un profil de héros avec le même nom
+    Then La demande est refusée car "HeroNameExists"

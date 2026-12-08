@@ -1,12 +1,12 @@
 package com.example.fantasygame.api.module.hero.infrastructure;
 
-import com.example.fantasygame.api.shared.InMemoryEventBus;
 import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
 import com.example.fantasygame.api.shared.contracts.IntegrationEventBus;
 
-import java.util.*;
-
-import static org.junit.jupiter.api.Assertions.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 public class TestInMemoryEventBus implements IntegrationEventBus {
 
@@ -32,5 +32,9 @@ public class TestInMemoryEventBus implements IntegrationEventBus {
 
     public void clear() {
         publishedEvents.clear();
+    }
+
+    public int count() {
+        return publishedEvents.size();
     }
 }

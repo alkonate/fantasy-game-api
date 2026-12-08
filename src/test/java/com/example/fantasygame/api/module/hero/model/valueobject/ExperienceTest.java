@@ -1,7 +1,6 @@
 package com.example.fantasygame.api.module.hero.model.valueobject;
 
 import com.example.fantasygame.api.module.hero.model.Exception.InvalidExperienceException;
-import com.example.fantasygame.api.module.hero.model.valueobject.Experience;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -28,7 +27,7 @@ class ExperienceTest {
 
     @Test
     void shouldStartAtZeroPoints_whenNoExperienceYet() {
-        assertEquals(0, Experience.none().points());
+        assertEquals(0, Experience.none().xp());
     }
 
     @Test
@@ -40,7 +39,7 @@ class ExperienceTest {
 
     @Test
     void shouldAddPoints_whenExperienceIsGained() {
-        assertEquals(350, new Experience(300).plus(50).points());
+        assertEquals(350, new Experience(300).plus(50).xp());
     }
 
     @Test
@@ -57,7 +56,7 @@ class ExperienceTest {
     void shouldNotModifyOriginal_whenExperienceIsGained() {
         var original = new Experience(100);
         original.plus(50);
-        assertEquals(100, original.points());
+        assertEquals(100, original.xp());
     }
 
     // --- Invalid values ---

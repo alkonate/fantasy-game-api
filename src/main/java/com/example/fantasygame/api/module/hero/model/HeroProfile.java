@@ -4,7 +4,6 @@ import com.example.fantasygame.api.module.hero.model.valueobject.*;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
-import java.util.Map;
 import java.util.Objects;
 
 @Accessors(fluent = true)
@@ -14,15 +13,15 @@ public final class HeroProfile {
     private final HeroProfileId id;
     private final PlayerId playerId;
     private final Name name;
-    private final Species species;
+    private final HeroSpecies species;
     private final HeroClass heroClass;
     private final Abilities abilities;      // final values: chosen + species bonus, max 20
     private final Experience experience;
-    private final MaxHitPoints maxHitPoints;
+    private final HitPoints maxHitPoints;
 
-    private HeroProfile(HeroProfileId id, PlayerId playerId, Name name, Species species,
+    private HeroProfile(HeroProfileId id, PlayerId playerId, Name name, HeroSpecies species,
                         HeroClass heroClass, Abilities abilities, Experience experience,
-                        MaxHitPoints maxHp) {
+                        HitPoints maxHp) {
         this.id = id;
         this.playerId = playerId;
         this.name = name;
@@ -34,7 +33,7 @@ public final class HeroProfile {
     }
 
     /** New profile: level 1, 0 XP. */
-    public static HeroProfile create(PlayerId playerId, Name name, Species species,
+    public static HeroProfile create(PlayerId playerId, Name name, HeroSpecies species,
                                      HeroClass heroClass, Abilities chosenAbilities) {
         Objects.requireNonNull(playerId, "host is required");
         Objects.requireNonNull(name, "name is required");
@@ -44,7 +43,7 @@ public final class HeroProfile {
 
         Abilities abilities = chosenAbilities.withBonuses(species.modifiers());   // bonuses, cap at 20
 
-        MaxHitPoints maxHp = MaxHitPoints.atLevelOne(
+        HitPoints maxHp = HitPoints.atLevelOne(
                 heroClass.baseHp(), abilities.modifier(AbilityType.CONSTITUTION));
 
         return new HeroProfile(HeroProfileId.generate(), playerId, name, species, heroClass,

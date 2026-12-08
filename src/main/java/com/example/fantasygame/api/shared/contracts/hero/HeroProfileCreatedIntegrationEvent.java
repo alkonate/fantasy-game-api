@@ -31,9 +31,9 @@ public record HeroProfileCreatedIntegrationEvent(
         );
     }
 
-    public record Payload(UUID heroId, UUID playerId, String name) {
+    public record Payload(UUID heroProfilId, UUID playerId, String name) {
         public Payload {
-            Objects.requireNonNull(heroId, "heroId must not be null");
+            Objects.requireNonNull(heroProfilId, "heroProfilId must not be null");
             Objects.requireNonNull(playerId, "playerId must not be null");
             Objects.requireNonNull(name, "name must not be null");
             if (name.isBlank()) {
