@@ -62,8 +62,8 @@ src/acceptance/
   Ils gardent des `UUID` et des `String`, jamais les types du domaine.
 
 ## Modèle du héros (valeurs importantes)
-- `HeroProfile` : identité `HeroProfileId`, `PlayerId`, `Name`, `Species`, `HeroClass`, `Abilities`,
-  `Experience`, `MaxHitPoints`. Constructeur privé, création par `HeroProfile.create(...)`.
+- `HeroProfile` : identité `HeroProfileId`, `PlayerId`, `Name`, `HeroSpecies`, `HeroClass`, `Abilities`,
+  `Experience`, `HitPoints`. Constructeur privé, création par `HeroProfile.create(...)`.
 - `Abilities` est un `Set<Ability>` ; `Ability(AbilityType type, int score)`. Valeurs choisies : 3 à 18 ;
   le bonus d'espèce s'applique ensuite ; plafond de 20. Modificateur = `Math.floorDiv(score - 10, 2)`
   (jamais la division entière de Java).
@@ -71,7 +71,7 @@ src/acceptance/
 - Le niveau se déduit de l'XP (`Experience.level()`), il n'est pas stocké séparément.
 - Le nom est unique dans tout le système : vérifié dans le use case, pas dans `Name`.
 - Le trim du nom se fait à l'entrée (use case) ; `Name` reste strict. Pas encore implémenté.
-- `Species` et `HeroClass` sont des enums qui portent leurs règles (bonus, PV de base, magie, équipement).
+- `HeroSpecies` et `HeroClass` sont des enums qui portent leurs règles (bonus, PV de base, magie, équipement).
 
 ## Conventions de tests unitaires
 - Noms en anglais : `shouldX_whenY`.
@@ -87,8 +87,8 @@ src/acceptance/
 - Steps minces : une ligne par step qui appelle le DSL. Le DSL (`<Contexte>Dsl`) fait la traduction et les assertions.
 - Méthodes du DSL nommées par une action au présent :
   - Given : prépare l'état directement (repository, faux) : `save...`, `delete...`, `register...`
-    (`savePlayerInLobby`, `saveLobbyCreatedBy("Alice")`, `deleteAllHeroProfiles`, `registerDefaultPlayer`) ;
-  - When : le nom du use case appelé (`createLobby`, `joinLobby`, `createHeroProfileNamed("Yal")`) ;
+    (`savePlayerInLobby`, `saveLobbyOpenedBy("Alice")`, `deleteAllHeroProfiles`, `registerDefaultPlayer`) ;
+  - When : le nom du use case appelé (`openLobby`, `joinLobby`, `createHeroProfileNamed("Yal")`) ;
   - Then : préfixe `assert`.
 - Le `Given` prépare l'état via le repository, jamais via le use case (pas d'événement, pas de dépendance au comportement testé).
 - Seul le `When` appelle le use case. Il intercepte l'exception et la range dans le contexte.
@@ -103,11 +103,11 @@ src/acceptance/
 
 ## Règles du lobby (sujet + clarifications du client)
 - Un lobby accueille au maximum 4 joueurs (sujet).
-- Le créateur rejoint automatiquement le lobby et en est l'hôte (`host`).
+- Le joueur qui ouvre le lobby le rejoint automatiquement et en est l'hôte (`host`).
 - Un joueur n'est que dans un seul lobby à la fois.
 - La partie est lançable avec au minimum 1 joueur (l'hôte), et seulement si tous les joueurs ont choisi leur héros.
 - Le lobby est fermé après le lancement de la partie : on ne peut plus le rejoindre.
-- Quand le créateur quitte le lobby, le lobby est fermé.
+- Quand l'hôte quitte le lobby, le lobby est fermé.
 - On ne peut rejoindre qu'un lobby ouvert (refus distincts pour verrouillé et fermé).
 
 ## Lancer une partie : saga orchestrée (décision d'architecture)
@@ -132,7 +132,7 @@ L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendro
 
 ## État d'avancement
 - Fait : contexte héros (création du profil : nominal, nom déjà utilisé, espèce inconnue).
-- Fait : contexte lobby (création du lobby : nominal avec événement `LobbyCreatedEvent`,
+- Fait : contexte lobby (ouverture du lobby : nominal avec événement `LobbyOpenedEvent`,
   joueur déjà dans un lobby).
 - Fait (branche `feat/join_lobby`) : rejoindre un lobby (nominal avec événement `PlayerJoinedLobbyEvent`,
   lobby plein, lobby verrouillé, lobby fermé, lobby inexistant, joueur déjà dans un lobby).

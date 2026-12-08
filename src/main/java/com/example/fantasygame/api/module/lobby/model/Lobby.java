@@ -1,69 +1,124 @@
 package com.example.fantasygame.api.module.lobby.model;
 
-import com.example.fantasygame.api.module.lobby.model.exception.LobbyClosedException;
-import com.example.fantasygame.api.module.lobby.model.exception.LobbyFullException;
-import com.example.fantasygame.api.module.lobby.model.exception.LobbyLockedException;
+import com.example.fantasygame.api.module.lobby.model.Error.PlayerInLobbyOrMatchException;
+import com.example.fantasygame.api.module.lobby.model.entity.Player;
+import com.example.fantasygame.api.module.lobby.model.Error.LobbyFullException;
+import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotOpenException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
 import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
+import lombok.Getter;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-public final class Lobby {
+public class Lobby {
 
-    public static final int MAX_PLAYERS = 4;
+    private static final int MAX_PLAYERS = 4;
 
+    @Getter
     private final LobbyId id;
-    private final PlayerId host;
-    private final List<PlayerId> players;   // join order, host first
-    private final LobbyStatus status;
+    @Getter
+    private final PlayerId hostId;
+    private final List<Player> players;
+    @Getter
+    private LobbyStatus status;
 
-    private Lobby(LobbyId id, PlayerId host, List<PlayerId> players, LobbyStatus status) {
-        this.id = Objects.requireNonNull(id, "id is required");
-        this.host = Objects.requireNonNull(host, "host is required");
-        this.players = List.copyOf(players);
-        this.status = Objects.requireNonNull(status, "status is required");
+    private Lobby(LobbyId id, PlayerId hostId, List<Player> players, LobbyStatus status) {
+        this.id = Objects.requireNonNull(id, "Lobby id is required");
+        this.hostId = Objects.requireNonNull(hostId, "Host id is required");
+        this.status = Objects.requireNonNull(status, "Lobby status is required");
+        this.players = new ArrayList<>(Objects.requireNonNull(players, "Players list is required"));
     }
 
-    /** New lobby: the creator is the host and the first player. */
-    public static Lobby create(PlayerId host) {
-        Objects.requireNonNull(host, "host is required");
-        return new Lobby(LobbyId.generate(), host, List.of(host), LobbyStatus.OPEN);
+    public static Lobby open(PlayerId hostId) {
+        Objects.requireNonNull(hostId, "Host id is required");
+        return new Lobby(
+                LobbyId.generate(),
+                hostId,
+                List.of(Player.of(hostId)),
+                LobbyStatus.OPEN
+        );
     }
 
-    /** Rebuilds a lobby already in storage. No rule is checked: the state was valid when it was saved. */
-    public static Lobby restore(LobbyId id, PlayerId host, List<PlayerId> players, LobbyStatus status) {
-        return new Lobby(id, host, players, status);
+    public static Builder restore() {
+        return new Builder();
     }
 
-    /** Returns the lobby with the player added after the players already present. */
-    public Lobby join(PlayerId player) {
-        Objects.requireNonNull(player, "player is required");
-        if (status == LobbyStatus.LOCKED) {
-            throw new LobbyLockedException("Lobby " + id.value() + " is locked: its game is being launched");
+    public void join(PlayerId playerId) {
+        Objects.requireNonNull(playerId, "Player id is required");
+
+        if (status != LobbyStatus.OPEN) {
+            throw new LobbyNotOpenException(id);
         }
-        if (status == LobbyStatus.CLOSED) {
-            throw new LobbyClosedException("Lobby " + id.value() + " is closed");
+
+        if (hasPlayer(playerId)) {
+            throw new PlayerInLobbyOrMatchException(playerId);
         }
-        if (players.size() >= MAX_PLAYERS) {
-            throw new LobbyFullException("Lobby " + id.value() + " already has " + MAX_PLAYERS + " players");
+
+        if (isFull()) {
+            throw new LobbyFullException(id);
         }
-        var joined = new ArrayList<>(players);
-        joined.add(player);
-        return new Lobby(id, host, joined, status);
+
+        players.add(Player.of(playerId));
     }
 
-    public LobbyId id()             { return id; }
-    public PlayerId host()          { return host; }
-    public List<PlayerId> players() { return players; }
-    public LobbyStatus status()     { return status; }
-
-    public boolean contains(PlayerId player) { return players.contains(player); }
-
-    @Override public boolean equals(Object o) {
-        return o instanceof Lobby other && id.equals(other.id);
+    public boolean hasPlayer(PlayerId playerId) {
+        Objects.requireNonNull(playerId, "Player id is required");
+        return players.stream()
+                .anyMatch(player -> player.getId().equals(playerId));
     }
-    @Override public int hashCode() { return id.hashCode(); }
+
+    private boolean isFull() {
+        return players.size() >= MAX_PLAYERS;
+    }
+
+    public List<Player> getPlayers() {
+        return Collections.unmodifiableList(players);
+    }
+
+    public boolean isClosed() {
+        return status.equals(LobbyStatus.CLOSED);
+    }
+
+    public static class Builder {
+        private LobbyId id;
+        private PlayerId hostId;
+        private final List<Player> players = new ArrayList<>();
+        private LobbyStatus status;
+
+        public Builder withId(LobbyId id) {
+            this.id = id;
+            return this;
+        }
+
+        public Builder hostedBy(PlayerId hostId) {
+            this.hostId = hostId;
+            return this;
+        }
+
+        public Builder withPlayer(Player player) {
+            Objects.requireNonNull(player, "Player is required");
+            this.players.add(player);
+            return this;
+        }
+
+        public Builder withPlayers(List<Player> players) {
+            Objects.requireNonNull(players, "Players list is required");
+            this.players.clear();
+            this.players.addAll(players);
+            return this;
+        }
+
+        public Builder status(LobbyStatus status) {
+            this.status = status;
+            return this;
+        }
+
+        public Lobby build() {
+            return new Lobby(id, hostId, players, status);
+        }
+    }
 }

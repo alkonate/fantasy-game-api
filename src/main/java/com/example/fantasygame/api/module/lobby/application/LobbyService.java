@@ -1,36 +1,42 @@
 package com.example.fantasygame.api.module.lobby.application;
 
+import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotFoundException;
+import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotOpenException;
 import com.example.fantasygame.api.module.lobby.model.Lobby;
 import com.example.fantasygame.api.module.lobby.model.LobbyRepository;
-import com.example.fantasygame.api.module.lobby.model.exception.LobbyNotFoundException;
-import com.example.fantasygame.api.module.lobby.model.exception.PlayerAlreadyInLobbyException;
+import com.example.fantasygame.api.module.lobby.model.Error.PlayerInLobbyOrMatchException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
 import com.example.fantasygame.api.shared.contracts.IntegrationEventBus;
-import com.example.fantasygame.api.shared.contracts.lobby.LobbyCreatedIntegrationEvent;
+import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenIntegrationEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyIntegrationEvent;
 
-public class LobbyService implements CreateLobbyUseCase, JoinLobbyUseCase {
+public class LobbyService implements OpenLobbyUseCase, JoinLobbyUseCase {
     private final LobbyRepository repository;
     private final IntegrationEventBus bus;
+    private final MatchGateway matchService;
 
-    public LobbyService(LobbyRepository repository, IntegrationEventBus bus) {
+    public LobbyService(LobbyRepository repository, IntegrationEventBus bus, MatchGateway matchService) {
         this.repository = repository;
         this.bus = bus;
+        this.matchService = matchService;
     }
 
     @Override
-    public LobbyId create(CreateLobbyCommand cmd) {
-        var player = new PlayerId(cmd.playerId());
+    public LobbyId open(OpenLobbyCommand cmd) {
+        var hostId = new PlayerId(cmd.host());
 
-        // Client clarification: a player can only be in one lobby at a time
-        if (repository.existsWithPlayer(player)) {
-            throw new PlayerAlreadyInLobbyException("Player with id " + cmd.playerId() + " is already in a lobby");
+        if(matchService.isInLiveMatch(hostId)) {
+            throw new PlayerInLobbyOrMatchException(hostId);
         }
 
-        var lobbyId = repository.save(Lobby.create(player)).id();
+        if (repository.existsActiveLobbyWithPlayer(hostId)) {
+            throw new PlayerInLobbyOrMatchException(hostId);
+        }
 
-        bus.publish(new LobbyCreatedIntegrationEvent(new LobbyCreatedIntegrationEvent.Payload(lobbyId.value())));
+        var lobbyId = repository.save(Lobby.open(hostId)).getId();
+
+        bus.publish(LobbyOpenIntegrationEvent.of(lobbyId.value(),hostId.value()));
 
         return lobbyId;
     }
@@ -38,19 +44,18 @@ public class LobbyService implements CreateLobbyUseCase, JoinLobbyUseCase {
     @Override
     public void join(JoinLobbyCommand cmd) {
         var lobbyId = new LobbyId(cmd.lobbyId());
-        var player = new PlayerId(cmd.playerId());
+        var playerId = new PlayerId(cmd.playerId());
 
-        var lobby = repository.findById(lobbyId)
-                .orElseThrow(() -> new LobbyNotFoundException("Lobby with id " + cmd.lobbyId() + " not found"));
+        var lobbyFound = repository.findById(lobbyId)
+                .orElseThrow(() -> new LobbyNotFoundException(lobbyId));
 
-        // Client clarification: a player can only be in one lobby at a time
-        if (repository.existsWithPlayer(player)) {
-            throw new PlayerAlreadyInLobbyException("Player with id " + cmd.playerId() + " is already in a lobby");
+        if(matchService.isInLiveMatch(playerId)) {
+            throw new PlayerInLobbyOrMatchException(playerId);
         }
 
-        repository.save(lobby.join(player));   // the lobby refuses if it is full or closed
+        lobbyFound.join(playerId);
+            repository.save(lobbyFound);
 
-        bus.publish(new PlayerJoinedLobbyIntegrationEvent(
-                new PlayerJoinedLobbyIntegrationEvent.Payload(lobbyId.value())));
+            bus.publish(PlayerJoinedLobbyIntegrationEvent.of(lobbyId.value(),playerId.value()));
     }
 }

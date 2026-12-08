@@ -7,9 +7,9 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class TestInMemoryHeroProfileRepository extends InMemoryHeroProfileRepository {
+public class TestInMemoryHeroRepository extends InMemoryHeroProfileRepository {
 
-    public TestInMemoryHeroProfileRepository assertCount(int count) {
+    public TestInMemoryHeroRepository assertCount(int count) {
         assertEquals(count, heroes.size(), "heroes size should be equal to " + count);
         return this;
     }

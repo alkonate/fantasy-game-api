@@ -1,102 +1,340 @@
 package com.example.fantasygame.api.module.lobby.model;
 
-import com.example.fantasygame.api.module.lobby.model.exception.LobbyClosedException;
-import com.example.fantasygame.api.module.lobby.model.exception.LobbyFullException;
-import com.example.fantasygame.api.module.lobby.model.exception.LobbyLockedException;
+import com.example.fantasygame.api.module.lobby.model.Error.PlayerInLobbyOrMatchException;
+import com.example.fantasygame.api.module.lobby.model.entity.Player;
+import com.example.fantasygame.api.module.lobby.model.Error.LobbyFullException;
+import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotOpenException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
 import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 class LobbyTest {
 
-    private final PlayerId host = PlayerId.generate();
-    private final PlayerId newcomer = PlayerId.generate();
+    @Nested
+    class Open {
+        @Test
+        void shouldOpenLobbyWithGeneratedIdAndOpenStatus() {
+            PlayerId hostId = PlayerId.generate();
 
-    // --- Helpers ---
+            Lobby lobby = Lobby.open(hostId);
 
-    private Lobby lobbyWithPlayerCount(int count) {
-        var lobby = Lobby.create(host);
-        for (int i = 1; i < count; i++) lobby = lobby.join(PlayerId.generate());
-        return lobby;
+            assertNotNull(lobby.getId());
+            assertEquals(hostId, lobby.getHostId());
+            assertEquals(LobbyStatus.OPEN, lobby.getStatus());
+            assertEquals(1, lobby.getPlayers().size());
+        }
+
+        @Test
+        void shouldGenerateUniqueIdsForEachOpenedLobby() {
+            PlayerId hostId = PlayerId.generate();
+
+            Lobby first = Lobby.open(hostId);
+            Lobby second = Lobby.open(hostId);
+
+            assertNotEquals(first.getId(), second.getId());
+        }
+
+        @Test
+        void shouldFailWhenHostIdIsNull() {
+            assertThrows(NullPointerException.class, () -> Lobby.open(null));
+        }
     }
 
-    private Lobby lobbyWithStatus(LobbyStatus status) {
-        return Lobby.restore(LobbyId.generate(), host, List.of(host), status);
+    @Nested
+    class Join {
+
+        @Test
+        void shouldAddPlayerWhenLobbyIsOpen() {
+            PlayerId hostId = PlayerId.generate();
+            PlayerId joiningPlayerId = PlayerId.generate();
+
+            Lobby lobby = Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            lobby.join(joiningPlayerId);
+
+            assertTrue(lobby.hasPlayer(joiningPlayerId));
+            assertEquals(2, lobby.getPlayers().size());
+        }
+
+        @Test
+        void shouldFailWhenJoiningPlayerIdIsNull() {
+            PlayerId hostId = PlayerId.generate();
+            Lobby lobby = Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            assertThrows(NullPointerException.class, () -> lobby.join(null));
+        }
+
+        @Test
+        void shouldFailWhenPlayerIsAlreadyInLobby() {
+            PlayerId hostId = PlayerId.generate();
+            Lobby lobby = Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            var exception = assertThrows(
+                    PlayerInLobbyOrMatchException.class,
+                    () -> lobby.join(hostId)
+            );
+
+            assertEquals(hostId, exception.getPlayerId());
+        }
+
+        @Test
+        void shouldFailWhenLobbyIsNotOpen() {
+            LobbyId lobbyId = LobbyId.generate();
+            PlayerId hostId = PlayerId.generate();
+            PlayerId joiningPlayerId = PlayerId.generate();
+
+            Lobby closedLobby = Lobby.restore()
+                    .withId(lobbyId)
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(LobbyStatus.CLOSED)
+                    .build();
+
+            LobbyNotOpenException exception = assertThrows(
+                    LobbyNotOpenException.class,
+                    () -> closedLobby.join(joiningPlayerId)
+            );
+
+            assertEquals(lobbyId, exception.getLobbyId());
+        }
+
+        @Test
+        void shouldFailWhenLobbyIsFull() {
+            LobbyId lobbyId = LobbyId.generate();
+            PlayerId hostId = PlayerId.generate();
+            PlayerId player2Id = PlayerId.generate();
+            PlayerId player3Id = PlayerId.generate();
+            PlayerId player4Id = PlayerId.generate();
+            PlayerId fifthPlayerId = PlayerId.generate();
+
+            Lobby fullLobby = Lobby.restore()
+                    .withId(lobbyId)
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(
+                            Player.of(hostId),
+                            Player.of(player2Id),
+                            Player.of(player3Id),
+                            Player.of(player4Id)
+                    ))
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            LobbyFullException exception = assertThrows(
+                    LobbyFullException.class,
+                    () -> fullLobby.join(fifthPlayerId)
+            );
+
+            assertEquals(lobbyId, exception.getLobbyId());
+        }
     }
 
-    // --- Creation ---
+    @Nested
+    class Restore {
+        @Test
+        void shouldRestoreLobbyWithAllProvidedFields() {
+            LobbyId lobbyId = LobbyId.generate();
+            PlayerId hostId = PlayerId.generate();
+            PlayerId otherPlayerId = PlayerId.generate();
+            List<Player> players = List.of(
+                    Player.of(hostId),
+                    Player.of(otherPlayerId)
+            );
 
-    @Test
-    void shouldBeOpen_whenLobbyIsCreated() {
-        assertEquals(LobbyStatus.OPEN, Lobby.create(host).status());
+            Lobby restored = Lobby.restore()
+                    .withId(lobbyId)
+                    .hostedBy(hostId)
+                    .withPlayers(players)
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            assertNotNull(restored);
+            assertEquals(lobbyId, restored.getId());
+            assertEquals(hostId, restored.getHostId());
+            assertEquals(LobbyStatus.OPEN, restored.getStatus());
+            assertEquals(2, restored.getPlayers().size());
+            assertTrue(restored.getPlayers().containsAll(players));
+        }
+
+        @Test
+        void shouldAllowAddingPlayersIndividually() {
+            LobbyId lobbyId = LobbyId.generate();
+            PlayerId hostId = PlayerId.generate();
+            Player member = Player.of(PlayerId.generate());
+
+            Lobby restored = Lobby.restore()
+                    .withId(lobbyId)
+                    .hostedBy(hostId)
+                    .withPlayer(Player.of(hostId))
+                    .withPlayer(member)
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            assertEquals(2, restored.getPlayers().size());
+        }
+
+        @Test
+        void shouldExposeImmutablePlayersList() {
+            LobbyId lobbyId = LobbyId.generate();
+            PlayerId hostId = PlayerId.generate();
+            List<Player> mutableSource = new ArrayList<>(List.of(Player.of(hostId)));
+
+            Lobby restored = Lobby.restore()
+                    .withId(lobbyId)
+                    .hostedBy(hostId)
+                    .withPlayers(mutableSource)
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            mutableSource.clear();
+            assertEquals(1, restored.getPlayers().size());
+            assertThrows(UnsupportedOperationException.class,
+                    () -> restored.getPlayers().add(Player.of(PlayerId.generate())));
+        }
+
+        @Test
+        void shouldFailWhenLobbyIdIsMissing() {
+            PlayerId hostId = PlayerId.generate();
+
+            assertThrows(NullPointerException.class, () -> Lobby.restore()
+                    .hostedBy(hostId)
+                    .status(LobbyStatus.OPEN)
+                    .build());
+        }
+
+        @Test
+        void shouldFailWhenHostIdIsMissing() {
+            LobbyId lobbyId = LobbyId.generate();
+
+            assertThrows(NullPointerException.class, () -> Lobby.restore()
+                    .withId(lobbyId)
+                    .status(LobbyStatus.OPEN)
+                    .build());
+        }
+
+        @Test
+        void shouldFailWhenStatusIsMissing() {
+            LobbyId lobbyId = LobbyId.generate();
+            PlayerId hostId = PlayerId.generate();
+
+            assertThrows(NullPointerException.class, () -> Lobby.restore()
+                    .withId(lobbyId)
+                    .hostedBy(hostId)
+                    .build());
+        }
     }
 
-    // --- Join ---
+    @Nested
+    class HasPlayer {
 
-    @Test
-    void shouldAddPlayerAfterPlayersAlreadyPresent_whenPlayerJoins() {
-        var lobby = Lobby.create(host).join(newcomer);
+        @Test
+        void shouldReturnTrueWhenPlayerIsInLobby() {
+            PlayerId hostId = PlayerId.generate();
+            PlayerId memberId = PlayerId.generate();
 
-        assertEquals(List.of(host, newcomer), lobby.players());
+            Lobby lobby = Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(
+                            Player.of(hostId),
+                            Player.of(memberId)
+                    ))
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            assertTrue(lobby.hasPlayer(memberId));
+        }
+
+        @Test
+        void shouldReturnFalseWhenPlayerIsNotInLobby() {
+            PlayerId hostId = PlayerId.generate();
+            PlayerId outsiderId = PlayerId.generate();
+
+            Lobby lobby = Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            assertFalse(lobby.hasPlayer(outsiderId));
+        }
+
+        @Test
+        void shouldReturnFalseWhenLobbyHasNoPlayers() {
+            PlayerId hostId = PlayerId.generate();
+
+            Lobby lobby = Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            assertFalse(lobby.hasPlayer(hostId));
+        }
+
+        @Test
+        void shouldFailWhenPlayerIdIsNull() {
+            Lobby lobby = Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(PlayerId.generate())
+                    .status(LobbyStatus.OPEN)
+                    .build();
+
+            assertThrows(NullPointerException.class, () -> lobby.hasPlayer(null));
+        }
     }
 
-    @Test
-    void shouldKeepHostAndIdentity_whenPlayerJoins() {
-        var lobby = Lobby.create(host);
+    @Nested
+    class Close {
 
-        var joined = lobby.join(newcomer);
+        @Test
+        void shouldBeTrueWhenLobbyIsClosed() {
+            var hostId = PlayerId.generate();
+            Lobby lobby =Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(LobbyStatus.CLOSED)
+                    .build();
+            assertTrue(lobby.isClosed(),"Should be closed");
+        }
 
-        assertEquals(host, joined.host());
-        assertEquals(lobby.id(), joined.id());
-    }
+        @ParameterizedTest
+        @EnumSource(value = LobbyStatus.class, names = {"OPEN", "LOCKED"})
+        void shouldBeFalseWhenLobbyIsNotClosed(LobbyStatus status) {
+            var hostId = PlayerId.generate();
+            Lobby lobby = Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(List.of(Player.of(hostId)))
+                    .status(status)
+                    .build();
 
-    @Test
-    void shouldAcceptFourthPlayer_whenLobbyHasThreePlayers() {
-        var lobby = lobbyWithPlayerCount(3).join(newcomer);
-
-        assertEquals(4, lobby.players().size());
-    }
-
-    @Test
-    void shouldRefusePlayer_whenLobbyHasFourPlayers() {
-        var lobby = lobbyWithPlayerCount(4);
-
-        assertThrows(LobbyFullException.class, () -> lobby.join(newcomer));
-    }
-
-    @Test
-    void shouldRefusePlayer_whenLobbyIsLocked() {
-        var lobby = lobbyWithStatus(LobbyStatus.LOCKED);
-
-        assertThrows(LobbyLockedException.class, () -> lobby.join(newcomer));
-    }
-
-    @Test
-    void shouldRefusePlayer_whenLobbyIsClosed() {
-        var lobby = lobbyWithStatus(LobbyStatus.CLOSED);
-
-        assertThrows(LobbyClosedException.class, () -> lobby.join(newcomer));
-    }
-
-    // --- Restore ---
-
-    @Test
-    void shouldKeepStoredState_whenLobbyIsRestored() {
-        var id = LobbyId.generate();
-        var players = new ArrayList<>(List.of(host, newcomer));
-
-        var lobby = Lobby.restore(id, host, players, LobbyStatus.CLOSED);
-
-        assertEquals(id, lobby.id());
-        assertEquals(host, lobby.host());
-        assertEquals(List.of(host, newcomer), lobby.players());
-        assertEquals(LobbyStatus.CLOSED, lobby.status());
+            assertFalse(lobby.isClosed(), "Should not be closed when status is " + status);
+        }
     }
 }

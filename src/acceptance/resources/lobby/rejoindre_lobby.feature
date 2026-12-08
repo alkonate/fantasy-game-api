@@ -2,51 +2,35 @@ Feature: Rejoindre un lobby
 
   En tant que Joueur,
   Je veux rejoindre un lobby,
-  Afin de participer à une aventure avec d'autres joueurs.
+  Afin de jouer une partie avec d'autres joueurs.
 
-  Scenario: Arrivée d'un joueur dans un lobby
-    Given Un lobby créé par "Alice" existe
-    When Je rejoins le lobby
-    Then Le lobby contient:
-      | host    | Alice      |
-      | players | Alice, moi |
-    And L'événement "PlayerJoinedLobbyEvent" est publié avec l'identité du lobby
+  Scenario: Rejoindre un lobby ouvert
+    Given Un lobby ouvert existe
+    When Le joueur demande à rejoindre ce lobby
+    Then Le joueur fait partie des joueurs du lobby
+    And Les autres services sont informés de "PlayerJoinedLobby"
 
-  # Sujet : « Un lobby peut accueillir un maximum de quatre joueurs. »
-  Scenario: Refus d'un joueur dans un lobby plein
-    Given Un lobby existe avec les joueurs "Alice, Bob, Carla, David"
-    When Je rejoins le lobby
-    Then Le lobby n'est pas modifié
-    And Une erreur de lobby plein est levée
-    And Aucun événement n'est publié
+  Scenario Outline: Le lobby non ouvert
+    Given Un joueur est dans un lobby <status>
+    When Le joueur demande à rejoindre ce lobby
+    Then La demande est refusée car "LobbyNotOpen"
+    Examples:
+      | status |
+      | CLOSED |
+      | LOCKED |
 
-  # Le lobby est verrouillé pendant le lancement de la partie (saga)
-  Scenario: Refus de rejoindre un lobby verrouillé
-    Given Un lobby verrouillé existe
-    When Je rejoins le lobby
-    Then Le lobby n'est pas modifié
-    And Une erreur de lobby verrouillé est levée
-    And Aucun événement n'est publié
+  Scenario: Le lobby est plein
+    Given Un lobby ouvert avec 4 joueurs existe
+    When Le joueur demande à rejoindre ce lobby
+    Then La demande est refusée car "LobbyFull"
 
-  # La cause de la fermeture (fin du lancement, départ du créateur) relève d'autres features
-  Scenario: Refus de rejoindre un lobby fermé
-    Given Un lobby fermé existe
-    When Je rejoins le lobby
-    Then Le lobby n'est pas modifié
-    And Une erreur de lobby fermé est levée
-    And Aucun événement n'est publié
+  Scenario: Le joueur est déjà en Partie
+    Given Un lobby ouvert existe
+    And Le joueur est dans une partie
+    When Le joueur demande à rejoindre ce lobby
+    Then La demande est refusée car "PlayerInLobbyOrMatch"
 
-  Scenario: Refus de rejoindre un lobby inexistant
-    When Je rejoins un lobby qui n'existe pas
-    Then Une erreur de lobby introuvable est levée
-    And Aucun événement n'est publié
-
-  # Client : un joueur ne peut être que dans un seul lobby à la fois
-  Scenario: Refus d'un joueur déjà dans un lobby
-    Given Je suis déjà dans un lobby
-    And Un lobby existe
-    When Je rejoins le lobby
-    Then Le lobby n'est pas modifié
-    And Une erreur de joueur déjà dans un lobby est levée
-    And Aucun événement n'est publié
-
+  Scenario: Le lobby n'existe pas
+    Given Un lobby inexistant
+    When Le joueur demande à rejoindre ce lobby
+    Then La demande est refusée car "LobbyNotFound"

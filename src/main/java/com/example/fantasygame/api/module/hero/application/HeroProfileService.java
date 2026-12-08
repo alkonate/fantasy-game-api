@@ -1,12 +1,11 @@
 package com.example.fantasygame.api.module.hero.application;
 
-import com.example.fantasygame.api.module.hero.model.Exception.HeroNameAlreadyExistsException;
+import com.example.fantasygame.api.module.hero.model.Exception.HeroNameExistsException;
 import com.example.fantasygame.api.module.hero.model.HeroProfile;
 import com.example.fantasygame.api.module.hero.model.HeroRepository;
 import com.example.fantasygame.api.module.hero.model.valueobject.*;
 import com.example.fantasygame.api.shared.contracts.IntegrationEventBus;
 import com.example.fantasygame.api.shared.contracts.hero.HeroProfileCreatedIntegrationEvent;
-import com.example.fantasygame.api.shared.contracts.hero.HeroProfileCreatedIntegrationEvent.Payload;
 
 
 public class HeroProfileService implements CreateHeroProfileUseCase {
@@ -20,22 +19,23 @@ public class HeroProfileService implements CreateHeroProfileUseCase {
 
     @Override
     public HeroProfileId create(CreateHeroProfileCommand cmd) {
+        var playerId = new PlayerId(cmd.playerId());
         var profileExist = repository.findByName(new Name(cmd.name()));
         if (profileExist.isPresent()) {
-            throw new HeroNameAlreadyExistsException("HeroProfile with name " + cmd.name() + " already exists");
+            throw new HeroNameExistsException(cmd.name());
         }
 
         var profile = HeroProfile.create(
-                new PlayerId(cmd.playerId()),
+                playerId,
                 new Name(cmd.name()),
-                Species.from(cmd.species()),
+                HeroSpecies.from(cmd.species()),
                 HeroClass.from(cmd.heroClass()),
                 Abilities.chosenFromNames(cmd.abilities())
         );
 
         var profileId = repository.save(profile).id();
 
-        bus.publish(new HeroProfileCreatedIntegrationEvent(new Payload(profileId.value())));
+        bus.publish(HeroProfileCreatedIntegrationEvent.of(profileId.value(),playerId.value(),profile.name().toString()));
 
         return profileId;
     }

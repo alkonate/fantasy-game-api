@@ -1,39 +1,40 @@
 package com.example.fantasygame.api.module.lobby.infrastructure;
 
-import com.example.fantasygame.api.shared.InMemoryEventBus;
 import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
+import com.example.fantasygame.api.shared.contracts.IntegrationEventBus;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+public class TestInMemoryEventBus implements IntegrationEventBus {
 
-public class TestInMemoryEventBus extends InMemoryEventBus {
-    private final List<IntegrationEvent> publishedEvents = new ArrayList<>();
+    private final List<IntegrationEvent<?>> publishedEvents = new ArrayList<>();
 
     @Override
-    public <T extends IntegrationEvent> void publish(T event) {
+    public <T extends IntegrationEvent<?>> void publish(T event) {
+        Objects.requireNonNull(event, "event must not be null");
         publishedEvents.add(event);
-        super.publish(event);
     }
 
-    public Optional<IntegrationEvent> getLastEvent() {
-        return publishedEvents.isEmpty() ? Optional.empty() : Optional.of(publishedEvents.getLast());
+    public <T extends IntegrationEvent<?>> Optional<T> getLastEventAs(Class<T> eventType) {
+        Objects.requireNonNull(eventType, "eventType must not be null");
+        if (publishedEvents.isEmpty()) {
+            return Optional.empty();
+        }
+        IntegrationEvent<?> last = publishedEvents.get(publishedEvents.size() - 1);
+        if (!eventType.isInstance(last)) {
+            return Optional.empty();
+        }
+        return Optional.of(eventType.cast(last));
     }
 
-    public TestInMemoryEventBus assertEventCount(int expectedCount) {
-        assertEquals(expectedCount, publishedEvents.size(), "Incorrect number of events");
-        return this;
+    public void clear() {
+        publishedEvents.clear();
     }
 
-    public TestInMemoryEventBus assertIsEmpty() {
-        assertTrue(publishedEvents.isEmpty(), "Should be empty");
-        return this;
-    }
-
-    public <T extends IntegrationEvent> T assertLastEventOfType(Class<T> expectedEventType) {
-        var last = getLastEvent().orElseThrow(() -> new AssertionError("No event was published"));
-        return assertInstanceOf(expectedEventType, last, "Incorrect type of event");
+    public int count() {
+        return publishedEvents.size();
     }
 }

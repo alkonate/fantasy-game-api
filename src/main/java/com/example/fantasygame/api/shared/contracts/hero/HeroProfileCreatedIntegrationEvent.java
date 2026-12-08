@@ -3,33 +3,42 @@ package com.example.fantasygame.api.shared.contracts.hero;
 import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
-public record HeroProfileCreatedIntegrationEvent(UUID eventId,
-                                                 String eventType,
-                                                 Instant occurredOn,
-                                                 Payload payload) implements IntegrationEvent {
+public record HeroProfileCreatedIntegrationEvent(
+        UUID eventId,
+        Instant occurredOn,
+        String eventType,
+        Payload payload
+) implements IntegrationEvent<HeroProfileCreatedIntegrationEvent.Payload> {
 
-    public HeroProfileCreatedIntegrationEvent(Payload payload) {
-        this(UUID.randomUUID(),
-                "HeroProfileCreatedEvent",
+    public static final String EVENT_TYPE = "HeroProfileCreated";
+
+    public HeroProfileCreatedIntegrationEvent {
+        Objects.requireNonNull(eventId, "eventId must not be null");
+        Objects.requireNonNull(occurredOn, "occurredOn must not be null");
+        Objects.requireNonNull(eventType, "eventType must not be null");
+        Objects.requireNonNull(payload, "payload must not be null");
+    }
+
+    public static HeroProfileCreatedIntegrationEvent of(UUID heroId, UUID playerId, String name) {
+        return new HeroProfileCreatedIntegrationEvent(
+                UUID.randomUUID(),
                 Instant.now(),
-                payload);
-    }
-    @Override
-    public UUID getEventId() {
-        return eventId;
+                EVENT_TYPE,
+                new Payload(heroId, playerId, name)
+        );
     }
 
-    @Override
-    public Instant getOccurredOn() {
-        return occurredOn;
+    public record Payload(UUID heroProfilId, UUID playerId, String name) {
+        public Payload {
+            Objects.requireNonNull(heroProfilId, "heroProfilId must not be null");
+            Objects.requireNonNull(playerId, "playerId must not be null");
+            Objects.requireNonNull(name, "name must not be null");
+            if (name.isBlank()) {
+                throw new IllegalArgumentException("name must not be blank");
+            }
+        }
     }
-
-    @Override
-    public String getEventType() {
-        return eventType;
-    }
-
-    public record Payload(UUID heroProfileId) { }
 }
