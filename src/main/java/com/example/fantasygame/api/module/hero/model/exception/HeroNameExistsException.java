@@ -1,8 +1,8 @@
-package com.example.fantasygame.api.module.hero.model.Exception;
+package com.example.fantasygame.api.module.hero.model.exception;
 
 import java.util.Objects;
 
-public class HeroNameExistsException extends PlayerValidationException {
+public class HeroNameExistsException extends HeroValidationException {
    private final String heroName;
 
     public HeroNameExistsException(String heroName) {

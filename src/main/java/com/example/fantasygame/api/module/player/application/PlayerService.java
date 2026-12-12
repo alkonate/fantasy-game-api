@@ -1,7 +1,7 @@
 package com.example.fantasygame.api.module.player.application;
 
-import com.example.fantasygame.api.module.player.model.Exception.EmailAlreadyExistsException;
-import com.example.fantasygame.api.module.player.model.Exception.UsernameAlreadyExistsException;
+import com.example.fantasygame.api.module.player.model.exception.EmailAlreadyExistsException;
+import com.example.fantasygame.api.module.player.model.exception.UsernameAlreadyExistsException;
 import com.example.fantasygame.api.module.player.model.Guest;
 import com.example.fantasygame.api.module.player.model.Player;
 import com.example.fantasygame.api.module.player.model.PlayerRepository;

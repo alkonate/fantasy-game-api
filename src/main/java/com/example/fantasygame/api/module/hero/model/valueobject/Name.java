@@ -1,6 +1,6 @@
 package com.example.fantasygame.api.module.hero.model.valueobject;
 
-import com.example.fantasygame.api.module.hero.model.Exception.InvalidHeroNameException;
+import com.example.fantasygame.api.module.hero.model.exception.InvalidHeroNameException;
 
 import java.util.regex.Pattern;
 

@@ -1,8 +1,8 @@
 package com.example.fantasygame.api.module.player.step;
 
 import com.example.fantasygame.api.module.player.context.CucumberPlayerContext;
-import com.example.fantasygame.api.module.player.model.Exception.EmailAlreadyExistsException;
-import com.example.fantasygame.api.module.player.model.Exception.UsernameAlreadyExistsException;
+import com.example.fantasygame.api.module.player.model.exception.EmailAlreadyExistsException;
+import com.example.fantasygame.api.module.player.model.exception.UsernameAlreadyExistsException;
 import com.example.fantasygame.api.module.player.model.Player;
 import com.example.fantasygame.api.module.player.model.valueobject.Email;
 import com.example.fantasygame.api.module.player.model.valueobject.Username;
@@ -53,7 +53,9 @@ public class PlayerThenSteps {
     public void lesAutresServicesSontInformesDe(String eventName) {
         switch (eventName) {
             case "PlayerCreated" -> {
-                var payload = requireLastEvent(PlayerCreatedEvent.class).payload();
+                var event = requireLastEvent(PlayerCreatedEvent.class);
+                assertEquals(eventName, event.eventType(), "Unexpected eventType in PlayerCreated event");
+                var payload = event.payload();
                 assertEquals(ctx.getTargetPlayerId().value(), payload.playerId(), "Unexpected playerId in playerCreated event");
             }
             default -> throw new IllegalArgumentException("Unknown Event : " + eventName);

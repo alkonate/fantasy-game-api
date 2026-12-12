@@ -1,9 +1,9 @@
 package com.example.fantasygame.api.module.lobby.model;
 
-import com.example.fantasygame.api.module.lobby.model.Error.PlayerInLobbyOrMatchException;
+import com.example.fantasygame.api.module.lobby.model.exception.PlayerInLobbyOrMatchException;
 import com.example.fantasygame.api.module.lobby.model.entity.Player;
-import com.example.fantasygame.api.module.lobby.model.Error.LobbyFullException;
-import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotOpenException;
+import com.example.fantasygame.api.module.lobby.model.exception.LobbyFullException;
+import com.example.fantasygame.api.module.lobby.model.exception.LobbyNotOpenException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
 import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;

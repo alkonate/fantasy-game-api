@@ -1,11 +1,11 @@
 package com.example.fantasygame.api.module.lobby.step;
 
 import com.example.fantasygame.api.module.lobby.context.LobbyCucumberContext;
-import com.example.fantasygame.api.module.lobby.model.Error.LobbyFullException;
-import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotFoundException;
-import com.example.fantasygame.api.module.lobby.model.Error.PlayerInLobbyOrMatchException;
+import com.example.fantasygame.api.module.lobby.model.exception.LobbyFullException;
+import com.example.fantasygame.api.module.lobby.model.exception.LobbyNotFoundException;
+import com.example.fantasygame.api.module.lobby.model.exception.PlayerInLobbyOrMatchException;
 import com.example.fantasygame.api.module.lobby.model.Lobby;
-import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotOpenException;
+import com.example.fantasygame.api.module.lobby.model.exception.LobbyNotOpenException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
 import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenEvent;

@@ -1,6 +1,6 @@
 package com.example.fantasygame.api.module.hero.model;
 
-import com.example.fantasygame.api.module.hero.model.Exception.InvalidAbilityException;
+import com.example.fantasygame.api.module.hero.model.exception.InvalidAbilityException;
 import com.example.fantasygame.api.module.hero.model.valueobject.*;
 import org.junit.jupiter.api.Test;
 

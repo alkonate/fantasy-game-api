@@ -1,6 +1,6 @@
 package com.example.fantasygame.api.module.hero.model.valueobject;
 
-import com.example.fantasygame.api.module.hero.model.Exception.InvalidHeroSpeciesException;
+import com.example.fantasygame.api.module.hero.model.exception.InvalidHeroSpeciesException;
 
 import java.util.Map;
 

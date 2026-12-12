@@ -24,7 +24,7 @@ Java 21, Maven (pas de wrapper dans le dépôt). Aucune application à lancer : 
 src/main/java/com/example/fantasygame/api/
   module/<contexte>/            hero, lobby, ...
     model/                      agrégat, interface du repository
-      exception/                exceptions métier (hero utilise encore `Exception`, à renommer)
+      exception/                exceptions métier
       valueobject/              value objects et enums du domaine
     application/                <Action>UseCase (interface), <Action>Command (record), <Contexte>Service, gateways
     infrastructure/             adapters en mémoire (InMemory<Agrégat>Repository)
@@ -62,15 +62,15 @@ src/acceptance/
   Ils gardent des `UUID` et des `String`, jamais les types du domaine.
 
 ## Modèle du héros (valeurs importantes)
-- `HeroProfile` : identité `HeroProfileId`, `PlayerId`, `Username`, `HeroSpecies`, `HeroClass`, `Abilities`,
+- `HeroProfile` : identité `HeroProfileId`, `PlayerId`, `Name`, `HeroSpecies`, `HeroClass`, `Abilities`,
   `Experience`, `HitPoints`. Constructeur privé, création par `HeroProfile.create(...)`.
 - `Abilities` est un `Set<Ability>` ; `Ability(AbilityType type, int score)`. Valeurs choisies : 3 à 18 ;
   le bonus d'espèce s'applique ensuite ; plafond de 20. Modificateur = `Math.floorDiv(score - 10, 2)`
   (jamais la division entière de Java).
 - PV max au niveau 1 = PV de base de la classe + modificateur de la Constitution **finale**, minimum 1.
 - Le niveau se déduit de l'XP (`Experience.level()`), il n'est pas stocké séparément.
-- Le nom est unique dans tout le système : vérifié dans le use case, pas dans `Username`.
-- Le trim du nom se fait à l'entrée (use case) ; `Username` reste strict. Pas encore implémenté.
+- Le nom est unique dans tout le système : vérifié dans le use case, pas dans `Name`.
+- Le trim du nom se fait à l'entrée (use case) ; `Name` reste strict. Pas encore implémenté.
 - `HeroSpecies` et `HeroClass` sont des enums qui portent leurs règles (bonus, PV de base, magie, équipement).
 
 ## Conventions de tests unitaires
@@ -132,10 +132,14 @@ L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendro
 
 ## État d'avancement
 - Fait : contexte héros (création du profil : nominal, nom déjà utilisé, espèce inconnue).
-- Fait : contexte lobby (ouverture du lobby : nominal avec événement `LobbyOpenedEvent`,
+- Fait : contexte lobby (ouverture du lobby : nominal avec événement `LobbyOpenEvent`,
   joueur déjà dans un lobby).
 - Fait (branche `feat/join_lobby`) : rejoindre un lobby (nominal avec événement `PlayerJoinedLobbyEvent`,
   lobby plein, lobby verrouillé, lobby fermé, lobby inexistant, joueur déjà dans un lobby).
   `Lobby` porte un `LobbyStatus` ; `Lobby.restore(...)` reconstruit un lobby stocké
   sans vérifier de règle (utilisé par les Given). Le lancement de la partie n'existe pas encore.
+- Fait : contexte joueur (`module/player`, création du compte : `creation_compte_joueur.feature`,
+  scénarios nominal avec événement `PlayerCreatedEvent` et mot de passe haché via `PasswordHasher`,
+  pseudonyme déjà utilisé (insensible à la casse), courriel déjà utilisé).
+  `Guest` crée le `Player` ; `PlayerService` implémente `CreatePlayerAccountUseCase`.
 - À faire : choisir un héros, lancer la partie, puis partie, rencontres, combat.

@@ -13,7 +13,7 @@ public record PlayerCreatedEvent(
         Payload payload
 ) implements IntegrationEvent<PlayerCreatedEvent.Payload> {
 
-    public static final String EVENT_TYPE = "LobbyOpened";
+    public static final String EVENT_TYPE = "PlayerCreated";
 
     public PlayerCreatedEvent {
         Objects.requireNonNull(eventId, "eventId must not be null");

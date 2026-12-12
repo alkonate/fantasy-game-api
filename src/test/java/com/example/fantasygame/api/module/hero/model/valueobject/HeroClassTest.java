@@ -1,6 +1,6 @@
 package com.example.fantasygame.api.module.hero.model.valueobject;
 
-import com.example.fantasygame.api.module.hero.model.Exception.InvalidHeroClassException;
+import com.example.fantasygame.api.module.hero.model.exception.InvalidHeroClassException;
 import com.example.fantasygame.api.module.hero.model.valueobject.AbilityType;
 import com.example.fantasygame.api.module.hero.model.valueobject.ArmorType;
 import com.example.fantasygame.api.module.hero.model.valueobject.HeroClass;

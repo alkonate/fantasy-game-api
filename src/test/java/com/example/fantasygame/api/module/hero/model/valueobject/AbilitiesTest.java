@@ -1,6 +1,6 @@
 package com.example.fantasygame.api.module.hero.model.valueobject;
 
-import com.example.fantasygame.api.module.hero.model.Exception.InvalidAbilityException;
+import com.example.fantasygame.api.module.hero.model.exception.InvalidAbilityException;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
