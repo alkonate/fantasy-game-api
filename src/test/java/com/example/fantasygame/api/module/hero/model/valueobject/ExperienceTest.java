@@ -1,6 +1,6 @@
 package com.example.fantasygame.api.module.hero.model.valueobject;
 
-import com.example.fantasygame.api.module.hero.model.Exception.InvalidExperienceException;
+import com.example.fantasygame.api.module.hero.model.exception.InvalidExperienceException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

@@ -1,6 +1,4 @@
-package com.example.fantasygame.api.module.player.model.Exception;
-
-import com.example.fantasygame.api.module.hero.model.Exception.PlayerValidationException;
+package com.example.fantasygame.api.module.player.model.exception;
 
 import java.util.Objects;
 

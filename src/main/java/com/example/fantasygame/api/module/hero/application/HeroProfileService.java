@@ -1,6 +1,6 @@
 package com.example.fantasygame.api.module.hero.application;
 
-import com.example.fantasygame.api.module.hero.model.Exception.HeroNameExistsException;
+import com.example.fantasygame.api.module.hero.model.exception.HeroNameExistsException;
 import com.example.fantasygame.api.module.hero.model.HeroProfile;
 import com.example.fantasygame.api.module.hero.model.HeroRepository;
 import com.example.fantasygame.api.module.hero.model.valueobject.*;

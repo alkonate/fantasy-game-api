@@ -1,7 +1,7 @@
 package com.example.fantasygame.api.module.hero.step;
 
 import com.example.fantasygame.api.module.hero.context.CucumberHeroProfilContext;
-import com.example.fantasygame.api.module.hero.model.Exception.HeroNameExistsException;
+import com.example.fantasygame.api.module.hero.model.exception.HeroNameExistsException;
 import com.example.fantasygame.api.module.hero.model.HeroProfile;
 import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
 import com.example.fantasygame.api.shared.contracts.hero.HeroProfileCreatedEvent;
