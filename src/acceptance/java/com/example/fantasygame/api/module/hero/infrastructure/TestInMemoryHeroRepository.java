@@ -9,11 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class TestInMemoryHeroRepository extends InMemoryHeroProfileRepository {
 
-    public TestInMemoryHeroRepository assertCount(int count) {
-        assertEquals(count, heroes.size(), "heroes size should be equal to " + count);
-        return this;
-    }
-
     public Optional<HeroProfile> findById(HeroProfileId id) {
         if (heroes.containsKey(id)) {
             return Optional.of(heroes.get(id));
@@ -24,10 +19,6 @@ public class TestInMemoryHeroRepository extends InMemoryHeroProfileRepository {
 
     public void clear(){
         heroes.clear();
-    }
-
-    public int count(){
-        return heroes.size();
     }
 
 }

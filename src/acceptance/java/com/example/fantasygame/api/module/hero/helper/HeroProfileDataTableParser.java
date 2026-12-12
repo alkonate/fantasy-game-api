@@ -2,7 +2,6 @@ package com.example.fantasygame.api.module.hero.helper;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.UUID;
 
 public final class HeroProfileDataTableParser {
     private HeroProfileDataTableParser() {
@@ -14,14 +13,6 @@ public final class HeroProfileDataTableParser {
             throw new IllegalArgumentException("Missing or blank DataTable field: " + key);
         }
         return value.trim();
-    }
-
-    public static UUID parseOptionalPlayerId(Map<String, String> row) {
-        String rawPlayer = row.get("player");
-        if (rawPlayer == null || rawPlayer.isBlank()) {
-            return UUID.randomUUID();
-        }
-        return UUID.fromString(rawPlayer.trim());
     }
 
     public static Map<String, Integer> parseAbilitiesMap(String raw) {

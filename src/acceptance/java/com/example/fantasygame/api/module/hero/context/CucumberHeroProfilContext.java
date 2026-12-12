@@ -13,14 +13,13 @@ import java.util.Optional;
 @Getter
 public class CucumberHeroProfilContext {
 
-    private final PlayerId playerId = PlayerId.generate();
+    private PlayerId playerId = PlayerId.generate();
     private final HeroProfileService service;
     private final TestInMemoryHeroRepository repository;
     private final TestInMemoryEventBus bus;
 
     @Setter
     private HeroProfileId targetHeroProfileId;
-    private String lastHeroName;
     private RuntimeException caughtException;
 
     public CucumberHeroProfilContext(HeroProfileService service, TestInMemoryHeroRepository repository, TestInMemoryEventBus bus) {
@@ -47,6 +46,8 @@ public class CucumberHeroProfilContext {
     }
 
     public void reset() {
-        //todo
+        this.playerId = PlayerId.generate();
+        this.targetHeroProfileId = null;
+        this.caughtException = null;
     }
 }
