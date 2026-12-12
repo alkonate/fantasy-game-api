@@ -4,7 +4,7 @@ import com.example.fantasygame.api.module.hero.context.CucumberHeroProfilContext
 import com.example.fantasygame.api.module.hero.model.Exception.HeroNameExistsException;
 import com.example.fantasygame.api.module.hero.model.HeroProfile;
 import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
-import com.example.fantasygame.api.shared.contracts.hero.HeroProfileCreatedIntegrationEvent;
+import com.example.fantasygame.api.shared.contracts.hero.HeroProfileCreatedEvent;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
@@ -26,7 +26,7 @@ public class HeroProfilThenSteps {
     public void lesAutresServicesSontInformesDe(String eventName) {
         switch (eventName) {
             case "HeroProfileCreated" -> {
-                var payload = requireLastEvent(HeroProfileCreatedIntegrationEvent.class).payload();
+                var payload = requireLastEvent(HeroProfileCreatedEvent.class).payload();
                 assertEquals(
                         ctx.getTargetHeroProfileId().value(),
                         payload.heroProfilId(),

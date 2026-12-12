@@ -8,8 +8,8 @@ import com.example.fantasygame.api.module.lobby.model.Lobby;
 import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotOpenException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
 import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
-import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenIntegrationEvent;
-import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyIntegrationEvent;
+import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenEvent;
+import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyEvent;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 
@@ -51,11 +51,11 @@ public class LobbyThenSteps {
     public void lesAutresServicesSontInformesDe(String eventName) {
         switch (eventName) {
             case "LobbyOpen" -> {
-                var payload = requireLastEvent(LobbyOpenIntegrationEvent.class).payload();
+                var payload = requireLastEvent(LobbyOpenEvent.class).payload();
                 assertEquals(ctx.getTargetLobbyId().value(), payload.lobbyId(), "Unexpected lobbyId in LobbyOpen event");
             }
             case "PlayerJoinedLobby" -> {
-                var payload = requireLastEvent(PlayerJoinedLobbyIntegrationEvent.class).payload();
+                var payload = requireLastEvent(PlayerJoinedLobbyEvent.class).payload();
                 assertEquals(ctx.getTargetLobbyId().value(), payload.lobbyId(), "Unexpected lobbyId in PlayerJoinedLobby event");
                 assertEquals(ctx.getCurrentPlayerId().value(), payload.playerId(), "Unexpected playerId in PlayerJoinedLobby event");
             }

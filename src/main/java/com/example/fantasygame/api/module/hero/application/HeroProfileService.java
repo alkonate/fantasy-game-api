@@ -5,7 +5,7 @@ import com.example.fantasygame.api.module.hero.model.HeroProfile;
 import com.example.fantasygame.api.module.hero.model.HeroRepository;
 import com.example.fantasygame.api.module.hero.model.valueobject.*;
 import com.example.fantasygame.api.shared.contracts.IntegrationEventBus;
-import com.example.fantasygame.api.shared.contracts.hero.HeroProfileCreatedIntegrationEvent;
+import com.example.fantasygame.api.shared.contracts.hero.HeroProfileCreatedEvent;
 
 
 public class HeroProfileService implements CreateHeroProfileUseCase {
@@ -35,7 +35,7 @@ public class HeroProfileService implements CreateHeroProfileUseCase {
 
         var profileId = repository.save(profile).id();
 
-        bus.publish(HeroProfileCreatedIntegrationEvent.of(profileId.value(),playerId.value(),profile.name().toString()));
+        bus.publish(HeroProfileCreatedEvent.of(profileId.value(),playerId.value(),profile.name().toString()));
 
         return profileId;
     }

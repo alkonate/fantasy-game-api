@@ -1,15 +1,14 @@
 package com.example.fantasygame.api.module.lobby.application;
 
 import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotFoundException;
-import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotOpenException;
 import com.example.fantasygame.api.module.lobby.model.Lobby;
 import com.example.fantasygame.api.module.lobby.model.LobbyRepository;
 import com.example.fantasygame.api.module.lobby.model.Error.PlayerInLobbyOrMatchException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
 import com.example.fantasygame.api.shared.contracts.IntegrationEventBus;
-import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenIntegrationEvent;
-import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyIntegrationEvent;
+import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenEvent;
+import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyEvent;
 
 public class LobbyService implements OpenLobbyUseCase, JoinLobbyUseCase {
     private final LobbyRepository repository;
@@ -36,7 +35,7 @@ public class LobbyService implements OpenLobbyUseCase, JoinLobbyUseCase {
 
         var lobbyId = repository.save(Lobby.open(hostId)).getId();
 
-        bus.publish(LobbyOpenIntegrationEvent.of(lobbyId.value(),hostId.value()));
+        bus.publish(LobbyOpenEvent.of(lobbyId.value(),hostId.value()));
 
         return lobbyId;
     }
@@ -56,6 +55,6 @@ public class LobbyService implements OpenLobbyUseCase, JoinLobbyUseCase {
         lobbyFound.join(playerId);
             repository.save(lobbyFound);
 
-            bus.publish(PlayerJoinedLobbyIntegrationEvent.of(lobbyId.value(),playerId.value()));
+            bus.publish(PlayerJoinedLobbyEvent.of(lobbyId.value(),playerId.value()));
     }
 }

@@ -71,13 +71,13 @@ le PDF que pour vérifier un point précis (`pdftotext` ou seulement les pages u
   d'acceptation (section 20).
 
 ## Modèle du héros (valeurs importantes)
-- `HeroProfile` : identité `HeroProfileId`, `PlayerId`, `Name`, `HeroSpecies`, `HeroClass`, `Abilities`,
+- `HeroProfile` : identité `HeroProfileId`, `PlayerId`, `Username`, `HeroSpecies`, `HeroClass`, `Abilities`,
   `Experience`, `HitPoints`. Constructeur privé, création par `HeroProfile.create(...)`.
 - `Abilities` est un `Set<Ability>` ; `Ability(AbilityType type, int score)`. Valeurs choisies : 3 à 18 ;
   le bonus d'espèce s'applique ensuite ; plafond de 20. Modificateur = `Math.floorDiv(score - 10, 2)`
   (jamais la division entière de Java).
 - PV max au niveau 1 = PV de base de la classe + modificateur de la Constitution **finale**, minimum 1.
 - Le niveau se déduit de l'XP (`Experience.level()`), il n'est pas stocké séparément.
-- Le nom est unique dans tout le système : vérifié dans le use case, pas dans `Name`.
-- Le trim du nom se fait à l'entrée (use case) ; `Name` reste strict. Pas encore implémenté.
+- Le nom est unique dans tout le système : vérifié dans le use case, pas dans `Username`.
+- Le trim du nom se fait à l'entrée (use case) ; `Username` reste strict. Pas encore implémenté.
 - `HeroSpecies` et `HeroClass` sont des enums qui portent leurs règles (bonus, PV de base, magie, équipement).

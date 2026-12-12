@@ -6,24 +6,24 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-public record HeroProfileCreatedIntegrationEvent(
+public record HeroProfileCreatedEvent(
         UUID eventId,
         Instant occurredOn,
         String eventType,
         Payload payload
-) implements IntegrationEvent<HeroProfileCreatedIntegrationEvent.Payload> {
+) implements IntegrationEvent<HeroProfileCreatedEvent.Payload> {
 
     public static final String EVENT_TYPE = "HeroProfileCreated";
 
-    public HeroProfileCreatedIntegrationEvent {
+    public HeroProfileCreatedEvent {
         Objects.requireNonNull(eventId, "eventId must not be null");
         Objects.requireNonNull(occurredOn, "occurredOn must not be null");
         Objects.requireNonNull(eventType, "eventType must not be null");
         Objects.requireNonNull(payload, "payload must not be null");
     }
 
-    public static HeroProfileCreatedIntegrationEvent of(UUID heroId, UUID playerId, String name) {
-        return new HeroProfileCreatedIntegrationEvent(
+    public static HeroProfileCreatedEvent of(UUID heroId, UUID playerId, String name) {
+        return new HeroProfileCreatedEvent(
                 UUID.randomUUID(),
                 Instant.now(),
                 EVENT_TYPE,

@@ -1,0 +1,99 @@
+package com.example.fantasygame.api.module.player.step;
+
+import com.example.fantasygame.api.module.player.context.CucumberPlayerContext;
+import com.example.fantasygame.api.module.player.model.Exception.EmailAlreadyExistsException;
+import com.example.fantasygame.api.module.player.model.Exception.UsernameAlreadyExistsException;
+import com.example.fantasygame.api.module.player.model.Player;
+import com.example.fantasygame.api.module.player.model.valueobject.Email;
+import com.example.fantasygame.api.module.player.model.valueobject.Username;
+import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
+import com.example.fantasygame.api.shared.contracts.player.PlayerCreatedEvent;
+import io.cucumber.datatable.DataTable;
+import io.cucumber.java.en.And;
+import io.cucumber.java.en.Then;
+
+import java.util.Locale;
+import java.util.Map;
+
+import static com.example.fantasygame.api.module.player.helper.PlayerDataTableParser.requireField;
+import static org.junit.jupiter.api.Assertions.*;
+
+public class PlayerThenSteps {
+    private final CucumberPlayerContext ctx;
+    public PlayerThenSteps(CucumberPlayerContext ctx) {
+        this.ctx = ctx;
+    }
+
+    @Then("Le compte joueur est créé avec :")
+    public void CompteJoueurCree(DataTable dataTable) {
+        ctx.getCaughtException().ifPresent(ex -> {
+            throw new AssertionError("Expected player creation to succeed, but failed with: " + ex.getMessage(), ex);
+        });
+
+        Map<String, String> expectedRow = dataTable.asMaps(String.class, String.class).getFirst();
+
+        Player createdPlayer = ctx.getRepository()
+                .findById(ctx.getTargetPlayerId())
+                .orElseThrow(() -> new AssertionError("No player found in repository for id: " + ctx.getTargetPlayerId()));
+
+        assertEquals(new Username(requireField(expectedRow, "username")), createdPlayer.username());
+        assertEquals(new Email(requireField(expectedRow, "email")), createdPlayer.email());
+    }
+
+    @And("Le mot de passe est protégé")
+    public void leMotDePasseEstProtege() {
+        Player createdPlayer = ctx.getRepository()
+                .findById(ctx.getTargetPlayerId())
+                .orElseThrow(() -> new AssertionError("No player found in repository for id: " + ctx.getTargetPlayerId()));
+
+        assertTrue(ctx.getPasswordHasher().verify(ctx.getPlainPassword(), createdPlayer.password()), "Password verification failed");
+    }
+
+    @And("Les autres services sont informés de {string}")
+    public void lesAutresServicesSontInformesDe(String eventName) {
+        switch (eventName) {
+            case "PlayerCreated" -> {
+                var payload = requireLastEvent(PlayerCreatedEvent.class).payload();
+                assertEquals(ctx.getTargetPlayerId().value(), payload.playerId(), "Unexpected playerId in playerCreated event");
+            }
+            default -> throw new IllegalArgumentException("Unknown Event : " + eventName);
+        }
+    }
+
+    @Then("La demande est refusée car {string}")
+    public void LaDemandeEstRefusaCar(String exceptionType) {
+        var caught = ctx.getCaughtException()
+                .orElseThrow(() -> new AssertionError("No caught exception"));
+
+        switch (exceptionType) {
+            case "UsernameAlreadyExists" -> {
+                var ex = requireExceptionType(caught, UsernameAlreadyExistsException.class);
+                assertEquals(new UsernameAlreadyExistsException(ctx.getUsername().toString()).getMessage().toLowerCase(Locale.ROOT), ex.getMessage().toLowerCase(Locale.ROOT), "Not the expected UsernameAlreadyExistsException");
+            }
+            case "EmailAlreadyExists" -> {
+                var ex = requireExceptionType(caught, EmailAlreadyExistsException.class);
+                assertEquals(new EmailAlreadyExistsException(ctx.getEmail().toString()).getMessage().toLowerCase(Locale.ROOT), ex.getMessage().toLowerCase(Locale.ROOT), "Not the expected EmailAlreadyExistsException");
+            }
+        }
+    }
+
+
+    private <P, T extends IntegrationEvent<P>> T requireLastEvent(Class<T> eventType) {
+        T event = ctx.getEventBus()
+                .getLastEventAs(eventType)
+                .orElseThrow(() -> new AssertionError("No " + eventType.getSimpleName() + " was published"));
+
+        assertNotNull(event.payload(), "Event payload is null for " + eventType.getSimpleName());
+        return event;
+    }
+
+    private static <T extends RuntimeException> T requireExceptionType(Exception caught, Class<T> expectedType) {
+        if (!expectedType.isInstance(caught)) {
+            throw new AssertionError(
+                    "Expected " + expectedType.getSimpleName() + " but got " + caught.getClass().getSimpleName()
+                            + " (" + caught.getMessage() + ")"
+            );
+        }
+        return expectedType.cast(caught);
+    }
+}

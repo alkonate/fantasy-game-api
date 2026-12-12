@@ -6,24 +6,24 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-public record PlayerJoinedLobbyIntegrationEvent(
+public record PlayerJoinedLobbyEvent(
         UUID eventId,
         Instant occurredOn,
         String eventType,
         Payload payload
-) implements IntegrationEvent<PlayerJoinedLobbyIntegrationEvent.Payload> {
+) implements IntegrationEvent<PlayerJoinedLobbyEvent.Payload> {
 
     public static final String EVENT_TYPE = "PlayerJoinedLobby";
 
-    public PlayerJoinedLobbyIntegrationEvent {
+    public PlayerJoinedLobbyEvent {
         Objects.requireNonNull(eventId, "eventId must not be null");
         Objects.requireNonNull(occurredOn, "occurredOn must not be null");
         Objects.requireNonNull(eventType, "eventType must not be null");
         Objects.requireNonNull(payload, "payload must not be null");
     }
 
-    public static PlayerJoinedLobbyIntegrationEvent of(UUID lobbyId, UUID playerId) {
-        return new PlayerJoinedLobbyIntegrationEvent(
+    public static PlayerJoinedLobbyEvent of(UUID lobbyId, UUID playerId) {
+        return new PlayerJoinedLobbyEvent(
                 UUID.randomUUID(),
                 Instant.now(),
                 EVENT_TYPE,

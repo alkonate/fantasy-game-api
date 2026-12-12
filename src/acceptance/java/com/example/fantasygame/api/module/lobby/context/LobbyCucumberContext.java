@@ -76,19 +76,6 @@ public class LobbyCucumberContext {
         this.lastResult = null;
     }
 
-    public <T> Optional<T> getLastResultAs(Class<T> type) {
-        if (type.isInstance(lastResult)) {
-            return Optional.of(type.cast(lastResult));
-        }
-        return Optional.empty();
-    }
-
-    public <E extends Exception> Optional<E> getCaughtExceptionAs(Class<E> type) {
-        if (type.isInstance(caughtException)) {
-            return Optional.of(type.cast(caughtException));
-        }
-        return Optional.empty();
-    }
 
 
     @FunctionalInterface

@@ -15,6 +15,5 @@ public class HeroProfilHook {
     public void cleanBeforeScenario() {
         ctx.getRepository().clear();
         ctx.getBus().clear();
-        ctx.reset();
     }
 }

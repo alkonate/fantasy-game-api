@@ -1,10 +1,8 @@
 package com.example.fantasygame.api.module.hero.model.Exception;
 
-import com.example.fantasygame.api.module.lobby.model.Error.LobbyNotFoundException;
-
 import java.util.Objects;
 
-public class HeroNameExistsException extends HeroValidationException{
+public class HeroNameExistsException extends PlayerValidationException {
    private final String heroName;
 
     public HeroNameExistsException(String heroName) {

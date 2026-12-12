@@ -9,16 +9,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class TestInMemoryLobbyRepository extends InMemoryLobbyRepository {
-
-
-    public int count() {
-        return lobbies.size();
-    }
-
-    public Lobby getLobby(LobbyId lobbyId) {
-        return lobbies.get(lobbyId);
-    }
-
     public void clear() {
         lobbies.clear();
     }
