@@ -185,4 +185,9 @@ L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendro
   (`HeroNotFoundException` : inconnu ou pas à lui, même refus), joueur non membre (`PlayerNotInLobbyException`),
   lobby `LOCKED` / `CLOSED` (`LobbyNotOpenException`)). `Lobby.chooseHero(PlayerId, HeroId)` ; la propriété du héros
   est vérifiée par le use case via `HeroGateway` (adapter `HeroProfileGateway` sur le `HeroRepository` du contexte héros).
+- Fait (branche `lobby/feat/get_lobby`) : détail d'un lobby (`consulter_details_lobby.feature` : un membre consulte,
+  refus d'un non-membre `PlayerNotInLobbyException`, lobby inexistant). `LobbyService` implémente
+  `ViewLobbyDetailsUseCase.viewDetails(ViewLobbyDetailsCommand(lobbyId, requesterId))` ; vue
+  `LobbyDetails(lobbyId, hostId, status, members)` avec `Member(playerId, heroId)` (`heroId` null si aucun choix),
+  identifiants seulement. Ordre des membres non spécifié.
 - À faire : lancer la partie, puis partie, rencontres, combat.

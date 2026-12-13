@@ -5,6 +5,7 @@ import com.example.fantasygame.api.module.lobby.model.Lobby;
 import com.example.fantasygame.api.module.lobby.model.LobbyRepository;
 import com.example.fantasygame.api.module.lobby.model.exception.HeroNotFoundException;
 import com.example.fantasygame.api.module.lobby.model.exception.PlayerInLobbyOrMatchException;
+import com.example.fantasygame.api.module.lobby.model.exception.PlayerNotInLobbyException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.HeroId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
@@ -15,7 +16,8 @@ import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyEvent
 
 import java.util.List;
 
-public class LobbyService implements OpenLobbyUseCase, JoinLobbyUseCase, ListOpenLobbiesUseCase, ChooseHeroUseCase {
+public class LobbyService implements OpenLobbyUseCase, JoinLobbyUseCase, ListOpenLobbiesUseCase, ChooseHeroUseCase,
+        ViewLobbyDetailsUseCase {
     private final LobbyRepository repository;
     private final IntegrationEventBus bus;
     private final MatchGateway matchService;
@@ -90,5 +92,20 @@ public class LobbyService implements OpenLobbyUseCase, JoinLobbyUseCase, ListOpe
         repository.save(lobby);
 
         bus.publish(HeroChosenInLobbyEvent.of(lobbyId.value(), playerId.value()));
+    }
+
+    @Override
+    public LobbyDetails viewDetails(ViewLobbyDetailsCommand cmd) {
+        var lobbyId = new LobbyId(cmd.lobbyId());
+        var requesterId = new PlayerId(cmd.requesterId());
+
+        var lobby = repository.findById(lobbyId)
+                .orElseThrow(() -> new LobbyNotFoundException(lobbyId));
+
+        if (!lobby.hasPlayer(requesterId)) {
+            throw new PlayerNotInLobbyException(lobbyId, requesterId);
+        }
+
+        return LobbyDetails.of(lobby);
     }
 }

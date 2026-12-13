@@ -3,6 +3,7 @@ package com.example.fantasygame.api.module.lobby.step;
 import com.example.fantasygame.api.module.lobby.application.ChooseHeroCommand;
 import com.example.fantasygame.api.module.lobby.application.JoinLobbyCommand;
 import com.example.fantasygame.api.module.lobby.application.OpenLobbyCommand;
+import com.example.fantasygame.api.module.lobby.application.ViewLobbyDetailsCommand;
 import com.example.fantasygame.api.module.lobby.context.LobbyCucumberContext;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
 import io.cucumber.java.en.When;
@@ -54,5 +55,17 @@ public class LobbyWhenSteps {
                 targetLobbyId.value(),
                 ctx.getCurrentPlayerId().value(),
                 ctx.getTargetHeroId().value())));
+    }
+
+    @When("Le joueur {string} consulte le détail du lobby")
+    public void leJoueurConsulteLeDetailDuLobby(String alias) {
+        LobbyId targetLobbyId = Objects.requireNonNull(
+                ctx.getTargetLobbyId(),
+                "targetLobbyId must be set before viewing a lobby"
+        );
+        ctx.actAs(alias);
+        ctx.execute(() -> ctx.getLobbyService().viewDetails(new ViewLobbyDetailsCommand(
+                targetLobbyId.value(),
+                ctx.getCurrentPlayerId().value())));
     }
 }

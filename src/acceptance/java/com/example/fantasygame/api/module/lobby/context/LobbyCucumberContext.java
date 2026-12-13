@@ -62,6 +62,11 @@ public class LobbyCucumberContext {
         return playersByAlias.computeIfAbsent(alias, a -> PlayerId.generate());
     }
 
+    /** The scenario's current player becomes the player with this alias (e.g. "borin"). */
+    public void actAs(String alias) {
+        this.currentPlayerId = playerIdFor(alias);
+    }
+
     /** Hero profile name used in a scenario (e.g. "Thorin"), mapped to a stable generated id. */
     public HeroId heroIdFor(String name) {
         return heroesByName.computeIfAbsent(name, n -> HeroId.generate());
