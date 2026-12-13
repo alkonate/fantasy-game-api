@@ -4,6 +4,8 @@ import com.example.fantasygame.api.module.lobby.model.exception.PlayerInLobbyOrM
 import com.example.fantasygame.api.module.lobby.model.entity.Player;
 import com.example.fantasygame.api.module.lobby.model.exception.LobbyFullException;
 import com.example.fantasygame.api.module.lobby.model.exception.LobbyNotOpenException;
+import com.example.fantasygame.api.module.lobby.model.exception.PlayerNotInLobbyException;
+import com.example.fantasygame.api.module.lobby.model.valueobject.HeroId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
 import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
@@ -63,6 +65,22 @@ public class Lobby {
         }
 
         players.add(Player.of(playerId));
+    }
+
+    /** A member chooses one of their heroes; a new choice replaces the previous one. */
+    public void chooseHero(PlayerId playerId, HeroId heroId) {
+        Objects.requireNonNull(playerId, "Player id is required");
+        Objects.requireNonNull(heroId, "Hero id is required");
+
+        if (status != LobbyStatus.OPEN) {
+            throw new LobbyNotOpenException(id);
+        }
+
+        Player member = players.stream()
+                .filter(player -> player.getId().equals(playerId))
+                .findFirst()
+                .orElseThrow(() -> new PlayerNotInLobbyException(id, playerId));
+        member.chooseHero(heroId);
     }
 
     public boolean hasPlayer(PlayerId playerId) {

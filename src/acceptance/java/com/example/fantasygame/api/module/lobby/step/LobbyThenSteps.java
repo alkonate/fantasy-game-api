@@ -1,13 +1,17 @@
 package com.example.fantasygame.api.module.lobby.step;
 
 import com.example.fantasygame.api.module.lobby.context.LobbyCucumberContext;
+import com.example.fantasygame.api.module.lobby.model.entity.Player;
+import com.example.fantasygame.api.module.lobby.model.exception.HeroNotFoundException;
 import com.example.fantasygame.api.module.lobby.model.exception.LobbyFullException;
+import com.example.fantasygame.api.module.lobby.model.exception.PlayerNotInLobbyException;
 import com.example.fantasygame.api.module.lobby.model.exception.LobbyNotFoundException;
 import com.example.fantasygame.api.module.lobby.model.exception.PlayerInLobbyOrMatchException;
 import com.example.fantasygame.api.module.lobby.model.Lobby;
 import com.example.fantasygame.api.module.lobby.model.exception.LobbyNotOpenException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
 import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
+import com.example.fantasygame.api.shared.contracts.lobby.HeroChosenInLobbyEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyEvent;
 import com.example.fantasygame.api.module.lobby.application.LobbySummary;
@@ -67,6 +71,11 @@ public class LobbyThenSteps {
                 assertEquals(ctx.getTargetLobbyId().value(), payload.lobbyId(), "Unexpected lobbyId in PlayerJoinedLobby event");
                 assertEquals(ctx.getCurrentPlayerId().value(), payload.playerId(), "Unexpected playerId in PlayerJoinedLobby event");
             }
+            case "HeroChosenInLobby" -> {
+                var payload = requireLastEvent(HeroChosenInLobbyEvent.class).payload();
+                assertEquals(ctx.getTargetLobbyId().value(), payload.lobbyId(), "Unexpected lobbyId in HeroChosenInLobby event");
+                assertEquals(ctx.getCurrentPlayerId().value(), payload.playerId(), "Unexpected playerId in HeroChosenInLobby event");
+            }
             default -> throw new IllegalArgumentException("Unknown Event : " + eventName);
         }
     }
@@ -97,8 +106,37 @@ public class LobbyThenSteps {
                         "Not the expected LobbyNotFoundException"
                 );
             }
+            case "HeroNotFound" -> {
+                var ex = requireExceptionType(caught, HeroNotFoundException.class);
+                assertEquals(new HeroNotFoundException(ctx.getTargetHeroId()), ex, "Not the expected HeroNotFoundException");
+            }
+            case "PlayerNotInLobby" -> {
+                var ex = requireExceptionType(caught, PlayerNotInLobbyException.class);
+                assertEquals(
+                        new PlayerNotInLobbyException(ctx.getTargetLobbyId(), ctx.getCurrentPlayerId()),
+                        ex,
+                        "Not the expected PlayerNotInLobbyException"
+                );
+            }
             default -> throw new IllegalArgumentException("Unknown refusal reason: " + errorName);
         }
+    }
+
+    @Then("Le joueur a dans le lobby :")
+    public void leJoueurADansLeLobby(DataTable dataTable) {
+        ctx.getCaughtException().ifPresent(ex -> {
+            throw new AssertionError("Unexpected refusal: " + ex.getMessage(), ex);
+        });
+        Map<String, String> expected = dataTable.asMap(String.class, String.class);
+        Player member = loadTargetLobby().getPlayers().stream()
+                .filter(player -> player.getId().equals(ctx.getCurrentPlayerId()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Player is not in the lobby"));
+        assertEquals(
+                ctx.heroIdFor(requireField(expected, "selectedHero")),
+                member.getSelectedHero().orElseThrow(() -> new AssertionError("No hero chosen")),
+                "Unexpected selected hero"
+        );
     }
 
     @Then("La liste des lobbys retournée est :")

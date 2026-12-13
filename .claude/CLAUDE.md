@@ -180,4 +180,9 @@ L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendro
 - Fait (branche `lobby/feat/list_lobbies`) : liste des lobbys ouverts (`consulter_les_lobbys_ouverts.feature` :
   seuls les lobbys `OPEN` non pleins, liste vide). `Lobby.isJoinable()` ; `LobbyService` implémente
   `ListOpenLobbiesUseCase.listOpen()` (sans commande) ; vue `LobbySummary(lobbyId, hostId, playerCount, maxPlayers)`.
-- À faire : choisir un héros, lancer la partie, puis partie, rencontres, combat.
+- Fait (branche `lobby/feat/choose_hero`) : choisir un héros dans le lobby (`choisir_hero.feature` : nominal avec
+  événement `HeroChosenInLobbyEvent(lobbyId, playerId)`, nouveau choix qui remplace l'ancien, héros d'un autre joueur
+  (`HeroNotFoundException` : inconnu ou pas à lui, même refus), joueur non membre (`PlayerNotInLobbyException`),
+  lobby `LOCKED` / `CLOSED` (`LobbyNotOpenException`)). `Lobby.chooseHero(PlayerId, HeroId)` ; la propriété du héros
+  est vérifiée par le use case via `HeroGateway` (adapter `HeroProfileGateway` sur le `HeroRepository` du contexte héros).
+- À faire : lancer la partie, puis partie, rencontres, combat.

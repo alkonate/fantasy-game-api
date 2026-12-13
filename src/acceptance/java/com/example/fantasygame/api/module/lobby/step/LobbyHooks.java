@@ -15,6 +15,8 @@ public class LobbyHooks {
     public void cleanBeforeScenario() {
         ctx.getRepository().clear();
         ctx.getBus().clear();
+        ctx.getMatchGateway().clear();
+        ctx.getHeroGateway().clear();
         ctx.reset();
     }
 }
