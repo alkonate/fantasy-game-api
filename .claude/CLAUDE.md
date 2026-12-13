@@ -71,7 +71,7 @@ src/acceptance/
 - Le niveau se déduit de l'XP (`Experience.level()`), il n'est pas stocké séparément.
 - Le nom est unique dans tout le système, insensible à la casse (`Name.equals`, comme `Username`), la casse
   saisie est conservée : vérifié dans le use case, pas dans `Name`.
-- Le trim du nom se fait à l'entrée (use case, `strip()`) ; `Name` reste strict.
+- Le trim du nom se fait à l'entrée : le use case appelle `Name.fromInput(...)` (`strip()` puis règles strictes) ; le constructeur `Name` reste strict.
 - `HeroProfile` est le profil du héros, pas un héros vivant : pas de PV actuels (ils appartiendront à la
   partie / au combat).
 - Équipement initial de la classe équipé (`equippedWeapon`, `equippedArmor`) et rangé dans l'`Inventory`
@@ -83,6 +83,7 @@ src/acceptance/
 
 ## Conventions de tests unitaires
 - Noms en anglais : `shouldX_whenY`.
+- Pas de tests unitaires des services (`XxxServiceTest`) : les scénarios Cucumber testent déjà les use cases.
 - Un comportement par test. Un `@ParameterizedTest` ne regroupe que des cas d'une même règle.
 - Chaque règle se teste sur le value object qui la porte (`NameTest`, `AbilityTest`, `ExperienceTest`...).
   `HeroProfileTest` ne teste que l'assemblage.
@@ -171,4 +172,8 @@ L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendro
   son propre profil, refus du profil d'un autre joueur). `ViewPlayerProfileCommand(requesterId, playerId)` ;
   `ProfileAccessDeniedException` levée avant le chargement (ne révèle pas si l'autre joueur existe) ;
   `PlayerProfileView` n'a aucun champ mot de passe.
+- Fait (branche `hero/feat/list_hero`) : liste des profils de héros (`consulter_liste_heros_profile.feature` :
+  ses héros du plus ancien au plus récent, liste vide, refus des héros d'un autre joueur avec
+  `HeroListAccessDeniedException`). `HeroProfile` porte `createdAt` (`Clock` injectée dans le service) ;
+  `HeroProfile.restore(...)` pour les Given.
 - À faire : choisir un héros, lancer la partie, puis partie, rencontres, combat.

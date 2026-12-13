@@ -1,6 +1,8 @@
 package com.example.fantasygame.api.module.hero.step;
 
 import com.example.fantasygame.api.module.hero.context.CucumberHeroProfilContext;
+import com.example.fantasygame.api.module.hero.application.HeroProfileSummary;
+import com.example.fantasygame.api.module.hero.model.exception.HeroListAccessDeniedException;
 import com.example.fantasygame.api.module.hero.model.exception.HeroNameExistsException;
 import com.example.fantasygame.api.module.hero.model.HeroProfile;
 import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
@@ -9,11 +11,14 @@ import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 
+import java.util.List;
 import java.util.Map;
 
 import static com.example.fantasygame.api.module.hero.helper.HeroProfileAssertions.assertProfileFields;
+import static com.example.fantasygame.api.module.hero.helper.HeroProfileAssertions.assertSummaries;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class HeroProfilThenSteps {
 
@@ -54,6 +59,7 @@ public class HeroProfilThenSteps {
                     requireExceptionType(caught, HeroNameExistsException.class),
                     "Not the expected HeroNameExistsException"
             );
+            case "HeroListAccessDenied" -> requireExceptionType(caught, HeroListAccessDeniedException.class);
             default -> throw new IllegalArgumentException("Unknown refusal reason: " + errorName);
         }
 
@@ -75,6 +81,25 @@ public class HeroProfilThenSteps {
         Map<String, String> row = dataTable.asMap(String.class, String.class);
         HeroProfile profile = loadTargetHeroProfile();
         assertProfileFields(profile, row);
+    }
+
+    @Then("La liste des profils de héros retournée est :")
+    public void laListeDesProfilsDeHerosRetourneeEst(DataTable dataTable) {
+        assertSummaries(dataTable.asMaps(String.class, String.class), requireHeroProfileList());
+    }
+
+    @Then("La liste des profils de héros retournée est vide")
+    public void laListeDesProfilsDeHerosRetourneeEstVide() {
+        List<HeroProfileSummary> list = requireHeroProfileList();
+        assertTrue(list.isEmpty(), "Expected an empty list but got " + list);
+    }
+
+    private List<HeroProfileSummary> requireHeroProfileList() {
+        ctx.getCaughtException().ifPresent(ex -> {
+            throw new AssertionError("Unexpected refusal: " + ex.getMessage(), ex);
+        });
+        assertNotNull(ctx.getHeroProfileList(), "No hero profile list was returned");
+        return ctx.getHeroProfileList();
     }
 
     private HeroProfile loadTargetHeroProfile() {

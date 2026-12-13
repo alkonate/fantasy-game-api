@@ -1,5 +1,6 @@
 package com.example.fantasygame.api.module.hero.helper;
 
+import com.example.fantasygame.api.module.hero.application.HeroProfileSummary;
 import com.example.fantasygame.api.module.hero.model.HeroProfile;
 import com.example.fantasygame.api.module.hero.model.valueobject.*;
 
@@ -35,6 +36,28 @@ public final class HeroProfileAssertions {
                 default -> throw new IllegalArgumentException("Unknown hero profile field: " + key);
             }
         });
+    }
+
+    /** Compares the list in order, on the columns given in the DataTable only. */
+    public static void assertSummaries(List<Map<String, String>> expectedRows, List<HeroProfileSummary> actual) {
+        List<String> columns = expectedRows.isEmpty() ? List.of() : List.copyOf(expectedRows.get(0).keySet());
+        List<Map<String, String>> expected = expectedRows.stream()
+                .map(row -> columns.stream().collect(Collectors.toMap(c -> c, c -> row.get(c).trim())))
+                .toList();
+        List<Map<String, String>> actualRows = actual.stream()
+                .map(summary -> columns.stream().collect(Collectors.toMap(c -> c, c -> summaryField(summary, c))))
+                .toList();
+        assertEquals(expected, actualRows, "Unexpected hero profile list");
+    }
+
+    private static String summaryField(HeroProfileSummary summary, String key) {
+        return switch (key) {
+            case "name" -> summary.name();
+            case "species" -> summary.species();
+            case "heroClass" -> summary.heroClass();
+            case "level" -> String.valueOf(summary.level());
+            default -> throw new IllegalArgumentException("Unknown hero profile summary field: " + key);
+        };
     }
 
     private static Map<String, Integer> scores(HeroProfile profile) {

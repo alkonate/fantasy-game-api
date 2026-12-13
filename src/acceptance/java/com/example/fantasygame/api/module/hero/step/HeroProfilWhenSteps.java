@@ -1,7 +1,9 @@
 package com.example.fantasygame.api.module.hero.step;
 
 import com.example.fantasygame.api.module.hero.application.CreateHeroProfileCommand;
+import com.example.fantasygame.api.module.hero.application.ListHeroProfilesCommand;
 import com.example.fantasygame.api.module.hero.context.CucumberHeroProfilContext;
+import com.example.fantasygame.api.module.hero.model.valueobject.PlayerId;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.When;
 
@@ -26,6 +28,20 @@ public class HeroProfilWhenSteps {
     @When("Le joueur crée un profil de héros nommé {string}")
     public void leJoueurCreeUnProfilDeHeroNomme(String name) {
         create(createHeroProfileCommandWithName(ctx.getPlayerId().value(), name));
+    }
+
+    @When("Le joueur liste ses profils de héros")
+    public void leJoueurListeSesProfilsDeHeros() {
+        list(new ListHeroProfilesCommand(ctx.getPlayerId().value(), ctx.getPlayerId().value()));
+    }
+
+    @When("Le joueur liste les profils de héros d'un autre joueur")
+    public void leJoueurListeLesProfilsDeHerosDUnAutreJoueur() {
+        list(new ListHeroProfilesCommand(ctx.getPlayerId().value(), PlayerId.generate().value()));
+    }
+
+    private void list(ListHeroProfilesCommand command) {
+        ctx.execute(() -> ctx.setHeroProfileList(ctx.getService().list(command)));
     }
 
     private void create(CreateHeroProfileCommand command) {

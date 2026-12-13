@@ -99,4 +99,21 @@ class NameTest {
     void shouldKeepTypedCase_whenNameIsCreated() {
         assertEquals("tHORIN", new Name("tHORIN").value());
     }
+
+    // --- Input from the player: surrounding spaces are removed ---
+
+    @Test
+    void shouldStripSurroundingSpaces_whenNameComesFromInput() {
+        assertEquals("Jean Pierre", Name.fromInput("  Jean Pierre ").value());
+    }
+
+    @Test
+    void shouldThrowInvalidHeroNameException_whenInputContainsOnlySpaces() {
+        assertThrows(InvalidHeroNameException.class, () -> Name.fromInput("   "));
+    }
+
+    @Test
+    void shouldThrowInvalidHeroNameException_whenInputIsNull() {
+        assertThrows(InvalidHeroNameException.class, () -> Name.fromInput(null));
+    }
 }

@@ -25,6 +25,11 @@ public record Name(String value) {
         }
     }
 
+    /** Name typed by a player: surrounding spaces are removed, then the strict rules apply. */
+    public static Name fromInput(String raw) {
+        return new Name(raw == null ? null : raw.strip());
+    }
+
     @Override
     public String toString() {
         return value;
