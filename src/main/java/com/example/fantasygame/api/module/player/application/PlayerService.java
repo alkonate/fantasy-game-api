@@ -3,6 +3,7 @@ package com.example.fantasygame.api.module.player.application;
 import com.example.fantasygame.api.module.player.model.exception.EmailAlreadyExistsException;
 import com.example.fantasygame.api.module.player.model.exception.UsernameAlreadyExistsException;
 import com.example.fantasygame.api.module.player.model.Guest;
+import com.example.fantasygame.api.module.player.model.PasswordHasher;
 import com.example.fantasygame.api.module.player.model.Player;
 import com.example.fantasygame.api.module.player.model.PlayerRepository;
 import com.example.fantasygame.api.module.player.model.valueobject.Email;
@@ -29,8 +30,7 @@ public class PlayerService implements CreatePlayerAccountUseCase {
     public PlayerId create(CreatePlayerAccountCommand cmd) {
         Objects.requireNonNull(cmd, "cmd must not be null");
 
-        Guest guest = Guest.of(cmd.username(), cmd.email(), cmd.planPassword());
-
+        Guest guest = Guest.of(cmd.username(), cmd.email(), cmd.plainPassword());
         repository.findWithUsernameOrEmail(guest.username(), guest.email())
                 .ifPresent(existing -> {
                     if (existing.username().equals(guest.username())) {

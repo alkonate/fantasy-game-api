@@ -10,10 +10,10 @@ import java.util.Objects;
 
 public final class PlayerFixtures {
 
-    public static CreatePlayerAccountCommand createPlayerAccountCmd(String username, String email, String planPassword) {
+    public static CreatePlayerAccountCommand createPlayerAccountCmd(String username, String email, String plainPassword) {
         var usr = Objects.requireNonNullElse(username,"Aria");
         var eml = Objects.requireNonNullElse(email,"aria@exemple.com");
-        var pass = Objects.requireNonNullElse(planPassword,"secret123!");
+        var pass = Objects.requireNonNullElse(plainPassword,"secret123!");
         return new CreatePlayerAccountCommand(usr, eml, pass);
     }
 

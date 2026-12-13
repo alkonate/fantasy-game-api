@@ -1,6 +1,5 @@
 package com.example.fantasygame.api.module.player.model;
 
-import com.example.fantasygame.api.module.player.application.PasswordHasher;
 import com.example.fantasygame.api.module.player.model.valueobject.Email;
 import com.example.fantasygame.api.module.player.model.valueobject.HashedPassword;
 import com.example.fantasygame.api.module.player.model.valueobject.PlainPassword;

@@ -1,4 +1,4 @@
-package com.example.fantasygame.api.module.player.application;
+package com.example.fantasygame.api.module.player.model;
 
 import com.example.fantasygame.api.module.player.model.valueobject.HashedPassword;
 import com.example.fantasygame.api.module.player.model.valueobject.PlainPassword;

@@ -33,6 +33,18 @@ public final class Player {
         return new Player(PlayerId.generate(), username, email, password);
     }
 
+    /**
+     * Rebuilds a stored player without applying creation rules (used by repositories and test givens).
+     */
+    public static Player restore(
+            PlayerId id,
+            Username username,
+            Email email,
+            HashedPassword password
+    ) {
+        return new Player(id, username, email, password);
+    }
+
     @Override
     public boolean equals(Object o) {
         return o instanceof Player other && id.equals(other.id);
