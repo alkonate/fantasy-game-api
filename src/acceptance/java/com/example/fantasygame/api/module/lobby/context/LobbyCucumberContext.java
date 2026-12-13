@@ -9,6 +9,8 @@ import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 @Getter
@@ -19,6 +21,7 @@ public class LobbyCucumberContext {
     private LobbyId targetLobbyId;
     private Object lastResult;
     private Exception caughtException;
+    private final Map<String, PlayerId> playersByAlias = new HashMap<>();
 
     private final TestInMemoryLobbyRepository repository;
     private final TestInMemoryEventBus bus;
@@ -42,6 +45,12 @@ public class LobbyCucumberContext {
         this.targetLobbyId = null;
         this.lastResult = null;
         this.caughtException = null;
+        this.playersByAlias.clear();
+    }
+
+    /** Scenario alias (e.g. "aria") of a player, mapped to a stable generated id. */
+    public PlayerId playerIdFor(String alias) {
+        return playersByAlias.computeIfAbsent(alias, a -> PlayerId.generate());
     }
 
     public void prepare(ThrowingRunnable setupAction) throws Exception {

@@ -36,4 +36,9 @@ public class LobbyWhenSteps {
             ctx.getLobbyService().join(cmd);
         });
     }
+
+    @When("Le joueur liste les lobbys ouverts")
+    public void leJoueurListeLesLobbysOuverts() {
+        ctx.execute(() -> ctx.getLobbyService().listOpen());
+    }
 }

@@ -16,7 +16,7 @@ import java.util.Objects;
 
 public class Lobby {
 
-    private static final int MAX_PLAYERS = 4;
+    public static final int MAX_PLAYERS = 4;
 
     @Getter
     private final LobbyId id;
@@ -69,6 +69,11 @@ public class Lobby {
         Objects.requireNonNull(playerId, "Player id is required");
         return players.stream()
                 .anyMatch(player -> player.getId().equals(playerId));
+    }
+
+    /** A lobby can be joined only while it is open and has room left. */
+    public boolean isJoinable() {
+        return status == LobbyStatus.OPEN && !isFull();
     }
 
     private boolean isFull() {

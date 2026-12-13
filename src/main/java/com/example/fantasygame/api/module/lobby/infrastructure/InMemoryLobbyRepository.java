@@ -8,6 +8,7 @@ import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -32,4 +33,8 @@ public class InMemoryLobbyRepository implements LobbyRepository {
                 .anyMatch(lobby -> lobby.hasPlayer(playerId));
     }
 
+    @Override
+    public List<Lobby> findAll() {
+        return List.copyOf(lobbies.values());
+    }
 }
