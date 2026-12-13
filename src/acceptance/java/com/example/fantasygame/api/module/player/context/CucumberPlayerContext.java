@@ -1,6 +1,7 @@
 package com.example.fantasygame.api.module.player.context;
 
 
+import com.example.fantasygame.api.module.player.application.PlayerProfileView;
 import com.example.fantasygame.api.module.player.application.PlayerService;
 import com.example.fantasygame.api.module.player.model.valueobject.Email;
 import com.example.fantasygame.api.module.player.model.valueobject.PlainPassword;
@@ -33,6 +34,8 @@ public class CucumberPlayerContext {
     private Email email;
     @Getter @Setter
     private Username username;
+    @Getter @Setter
+    private PlayerProfileView profileView;
     private RuntimeException caughtException;
 
     public CucumberPlayerContext(TestInMemoryPlayerRepository repository, TestInMemoryEventBus eventBus, FakePasswordHasher passwordHasher, PlayerService service) {
@@ -64,5 +67,6 @@ public class CucumberPlayerContext {
         this.plainPassword = null;
         this.targetPlayerId = null;
         this.username = null;
+        this.profileView = null;
     }
 }

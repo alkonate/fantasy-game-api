@@ -11,6 +11,7 @@ import io.cucumber.java.en.Given;
 import java.util.Map;
 
 import static com.example.fantasygame.api.module.player.helper.PlayerDataTableParser.requireField;
+import static com.example.fantasygame.api.module.player.helper.PlayerFixtures.DEFAULT_PLAIN_PASSWORD;
 import static com.example.fantasygame.api.module.player.helper.PlayerFixtures.aPlayer;
 import static com.example.fantasygame.api.module.player.helper.PlayerFixtures.aPlayerWithEmail;
 
@@ -45,5 +46,16 @@ public class PlayerGivenSteps {
 
         ctx.prepare(() -> ctx.getRepository().save(
                 aPlayer(username, email, ctx.getPasswordHasher().hash(plainPassword))));
+    }
+
+    @Given("Les joueurs existent avec:")
+    public void lesJoueursExistentAvec(DataTable dataTable) {
+        PlainPassword plainPassword = PlainPassword.of(DEFAULT_PLAIN_PASSWORD);
+        for (Map<String, String> row : dataTable.asMaps(String.class, String.class)) {
+            String username = requireField(row, "username");
+            String email = requireField(row, "email");
+            ctx.prepare(() -> ctx.getRepository().save(
+                    aPlayer(username, email, ctx.getPasswordHasher().hash(plainPassword))));
+        }
     }
 }

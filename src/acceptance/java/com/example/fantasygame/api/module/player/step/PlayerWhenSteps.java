@@ -2,6 +2,8 @@ package com.example.fantasygame.api.module.player.step;
 
 import com.example.fantasygame.api.module.player.application.CreatePlayerAccountCommand;
 import com.example.fantasygame.api.module.player.context.CucumberPlayerContext;
+import com.example.fantasygame.api.module.player.model.valueobject.PlayerId;
+import com.example.fantasygame.api.module.player.model.valueobject.Username;
 import com.example.fantasygame.api.module.player.model.valueobject.PlainPassword;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.When;
@@ -12,6 +14,7 @@ import static com.example.fantasygame.api.module.player.helper.PlayerDataTablePa
 import static com.example.fantasygame.api.module.player.helper.PlayerFixtures.createPlayerAccountCmd;
 import static com.example.fantasygame.api.module.player.helper.PlayerFixtures.createPlayerAccountCmdWithEmail;
 import static com.example.fantasygame.api.module.player.helper.PlayerFixtures.loginPlayerCmd;
+import static com.example.fantasygame.api.module.player.helper.PlayerFixtures.viewPlayerProfileCmd;
 
 public class PlayerWhenSteps {
     private final CucumberPlayerContext ctx;
@@ -58,5 +61,28 @@ public class PlayerWhenSteps {
 
         ctx.execute(() -> ctx.setTargetPlayerId(
                 ctx.getService().login(loginPlayerCmd(email, plainPassword))));
+    }
+
+    @When("Le joueur {string} consulte son profil")
+    public void leJoueurConsulteSonProfil(String username) {
+        PlayerId playerId = idOf(username);
+        consultProfile(playerId, playerId);
+    }
+
+    @When("Le joueur {string} consulte le profil du joueur {string}")
+    public void leJoueurConsulteLeProfilDuJoueur(String requester, String target) {
+        consultProfile(idOf(requester), idOf(target));
+    }
+
+    private void consultProfile(PlayerId requesterId, PlayerId playerId) {
+        ctx.setTargetPlayerId(playerId);
+        ctx.execute(() -> ctx.setProfileView(
+                ctx.getService().view(viewPlayerProfileCmd(requesterId, playerId))));
+    }
+
+    private PlayerId idOf(String username) {
+        return ctx.getRepository().findByUsername(Username.of(username))
+                .orElseThrow(() -> new IllegalStateException("No player in repository for username: " + username))
+                .id();
     }
 }

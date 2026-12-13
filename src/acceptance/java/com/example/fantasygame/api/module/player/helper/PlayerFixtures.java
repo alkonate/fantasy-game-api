@@ -2,14 +2,18 @@ package com.example.fantasygame.api.module.player.helper;
 
 import com.example.fantasygame.api.module.player.application.CreatePlayerAccountCommand;
 import com.example.fantasygame.api.module.player.application.LoginPlayerCommand;
+import com.example.fantasygame.api.module.player.application.ViewPlayerProfileCommand;
 import com.example.fantasygame.api.module.player.model.Player;
 import com.example.fantasygame.api.module.player.model.valueobject.Email;
 import com.example.fantasygame.api.module.player.model.valueobject.HashedPassword;
+import com.example.fantasygame.api.module.player.model.valueobject.PlayerId;
 import com.example.fantasygame.api.module.player.model.valueobject.Username;
 
 import java.util.Objects;
 
 public final class PlayerFixtures {
+
+    public static final String DEFAULT_PLAIN_PASSWORD = "secret123!";
 
     public static CreatePlayerAccountCommand createPlayerAccountCmd(String username, String email, String plainPassword) {
         var usr = Objects.requireNonNullElse(username,"Aria");
@@ -55,6 +59,10 @@ public final class PlayerFixtures {
 
     public static Player aPlayer(String username, String email, HashedPassword hashedPassword) {
         return Player.register(Username.of(username), Email.of(email), hashedPassword);
+    }
+
+    public static ViewPlayerProfileCommand viewPlayerProfileCmd(PlayerId requesterId, PlayerId playerId) {
+        return new ViewPlayerProfileCommand(requesterId.value(), playerId.value());
     }
 
     public static LoginPlayerCommand loginPlayerCmd(String email, String plainPassword) {
