@@ -1,6 +1,6 @@
 package com.example.fantasygame.api.module.hero.model.valueobject;
 
-public enum WeaponType {
+public enum WeaponType implements Item {
     LONGSWORD(1, 8, AbilityType.STRENGTH),
     AXE(1, 10, AbilityType.STRENGTH),
     MACE(1, 6, AbilityType.STRENGTH),

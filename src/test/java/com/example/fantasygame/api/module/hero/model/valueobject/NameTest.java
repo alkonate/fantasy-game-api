@@ -84,4 +84,19 @@ class NameTest {
     void shouldBeEqual_whenValuesAreEqual() {
         assertEquals(new Name("Yal"), new Name("Yal"));
     }
+
+    @Test
+    void shouldBeEqual_whenValuesDifferOnlyByCase() {
+        assertEquals(new Name("Thorin"), new Name("tHORIN"));
+    }
+
+    @Test
+    void shouldHaveSameHashCode_whenValuesDifferOnlyByCase() {
+        assertEquals(new Name("Éowyn").hashCode(), new Name("éOWYN").hashCode());
+    }
+
+    @Test
+    void shouldKeepTypedCase_whenNameIsCreated() {
+        assertEquals("tHORIN", new Name("tHORIN").value());
+    }
 }

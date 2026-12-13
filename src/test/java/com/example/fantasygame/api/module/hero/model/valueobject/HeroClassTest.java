@@ -12,6 +12,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class HeroClassTest {
@@ -43,9 +45,14 @@ class HeroClassTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"WARRIOR,CHAIN_MAIL", "RANGER,LEATHER", "MAGE,NONE", "CLERIC,CHAIN_MAIL"})
+    @CsvSource({"WARRIOR,CHAIN_MAIL", "RANGER,LEATHER", "CLERIC,CHAIN_MAIL"})
     void shouldHaveStartingArmor_whenClassIsDefined(HeroClass heroClass, ArmorType expected) {
-        assertEquals(expected, heroClass.startingArmor());
+        assertEquals(Optional.of(expected), heroClass.startingArmor());
+    }
+
+    @Test
+    void shouldStartWithoutArmor_whenClassIsMage() {
+        assertEquals(Optional.empty(), HeroClass.MAGE.startingArmor());
     }
 
     // --- Consistency: a class can use what it starts with ---
@@ -59,7 +66,7 @@ class HeroClassTest {
     @ParameterizedTest
     @EnumSource(HeroClass.class)
     void shouldAllowItsStartingArmor_whenClassIsDefined(HeroClass heroClass) {
-        assertTrue(heroClass.canWear(heroClass.startingArmor()));
+        heroClass.startingArmor().ifPresent(armor -> assertTrue(heroClass.canWear(armor)));
     }
 
     // --- Equipment restrictions ---

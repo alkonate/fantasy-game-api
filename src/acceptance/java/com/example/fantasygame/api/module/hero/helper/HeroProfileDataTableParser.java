@@ -23,7 +23,7 @@ public final class HeroProfileDataTableParser {
                 throw new IllegalArgumentException("Invalid ability entry: " + entry);
             }
             String abilityName = tokens[0].trim();
-            int score = Integer.parseInt(tokens[1].trim());
+            int score = Integer.parseInt(tokens[1].trim()); // accepts "+3", "-1" and "0"
             abilities.put(abilityName, score);
         }
         return Map.copyOf(abilities);

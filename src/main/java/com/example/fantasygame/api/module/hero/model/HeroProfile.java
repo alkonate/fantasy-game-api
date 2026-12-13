@@ -4,7 +4,10 @@ import com.example.fantasygame.api.module.hero.model.valueobject.*;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 @Accessors(fluent = true)
 @Getter
@@ -18,10 +21,14 @@ public final class HeroProfile {
     private final Abilities abilities;      // final values: chosen + species bonus, max 20
     private final Experience experience;
     private final HitPoints maxHitPoints;
+    private final WeaponType equippedWeapon;
+    private final ArmorType equippedArmor; // null: no armor
+    private final Inventory inventory;
 
     private HeroProfile(HeroProfileId id, PlayerId playerId, Name name, HeroSpecies species,
                         HeroClass heroClass, Abilities abilities, Experience experience,
-                        HitPoints maxHp) {
+                        HitPoints maxHp,
+                        WeaponType equippedWeapon, ArmorType equippedArmor, Inventory inventory) {
         this.id = id;
         this.playerId = playerId;
         this.name = name;
@@ -30,9 +37,12 @@ public final class HeroProfile {
         this.abilities = abilities;
         this.experience = experience;
         this.maxHitPoints = maxHp;
+        this.equippedWeapon = equippedWeapon;
+        this.equippedArmor = equippedArmor;
+        this.inventory = inventory;
     }
 
-    /** New profile: level 1, 0 XP. */
+    /** New profile: level 1, 0 XP, starting gear of its class equipped and carried. */
     public static HeroProfile create(PlayerId playerId, Name name, HeroSpecies species,
                                      HeroClass heroClass, Abilities chosenAbilities) {
         Objects.requireNonNull(playerId, "host is required");
@@ -46,15 +56,21 @@ public final class HeroProfile {
         HitPoints maxHp = HitPoints.atLevelOne(
                 heroClass.baseHp(), abilities.modifier(AbilityType.CONSTITUTION));
 
+        WeaponType weapon = heroClass.startingWeapon();
+        Optional<ArmorType> armor = heroClass.startingArmor();
+        List<Item> items = new ArrayList<>(List.of(weapon));
+        armor.ifPresent(items::add);
+        Inventory inventory = new Inventory(items);
+
         return new HeroProfile(HeroProfileId.generate(), playerId, name, species, heroClass,
-                abilities, Experience.none(), maxHp);
+                abilities, Experience.none(), maxHp, weapon, armor.orElse(null), inventory);
     }
 
     // Derived from the class: never stored, so never inconsistent
+    public Optional<ArmorType> equippedArmor() { return Optional.ofNullable(equippedArmor); }
+
     public int maxMagic()                 { return heroClass.maxMagic(); }
     public AbilityType dominantAbility()  { return heroClass.dominantAbility(); }
-    public WeaponType startingWeapon()    { return heroClass.startingWeapon(); }
-    public ArmorType startingArmor()      { return heroClass.startingArmor(); }
 
     @Override public boolean equals(Object o) {
         return o instanceof HeroProfile other && id.equals(other.id);

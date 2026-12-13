@@ -69,8 +69,16 @@ src/acceptance/
   (jamais la division entière de Java).
 - PV max au niveau 1 = PV de base de la classe + modificateur de la Constitution **finale**, minimum 1.
 - Le niveau se déduit de l'XP (`Experience.level()`), il n'est pas stocké séparément.
-- Le nom est unique dans tout le système : vérifié dans le use case, pas dans `Name`.
-- Le trim du nom se fait à l'entrée (use case) ; `Name` reste strict. Pas encore implémenté.
+- Le nom est unique dans tout le système, insensible à la casse (`Name.equals`, comme `Username`), la casse
+  saisie est conservée : vérifié dans le use case, pas dans `Name`.
+- Le trim du nom se fait à l'entrée (use case, `strip()`) ; `Name` reste strict.
+- `HeroProfile` est le profil du héros, pas un héros vivant : pas de PV actuels (ils appartiendront à la
+  partie / au combat).
+- Équipement initial de la classe équipé (`equippedWeapon`, `equippedArmor`) et rangé dans l'`Inventory`
+  (value object du héros, capacité 10, chaque exemplaire compte). Pas d'armure = `Optional.empty()`
+  (`HeroClass.startingArmor()`, `HeroProfile.equippedArmor()`), pas de `ArmorType.NONE` : « sans armure » n'est
+  pas un objet. Le Mage ne porte que son bâton. La règle « sans armure = 10 + mod. Dex » ira dans le calcul de CA. `WeaponType` et `ArmorType` implémentent `Item`.
+- Classes : Guerrier, Rôdeur, Mage, Clerc (le sujet fait foi, même si les critères n'en citent que deux).
 - `HeroSpecies` et `HeroClass` sont des enums qui portent leurs règles (bonus, PV de base, magie, équipement).
 
 ## Conventions de tests unitaires
@@ -133,7 +141,6 @@ de la saga, testée dans les scénarios de l'orchestrateur. `LobbyStatus` : `OPE
 L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendront avec la story « lancer la partie ».
 
 ## Questions ouvertes (à confirmer avec le client)
-- Plancher des caractéristiques après une pénalité d'espèce (valeur finale de 2 possible).
 - Double espace dans un nom (« Jean  Pierre ») : permis ?
 - XP au-delà du niveau 5 : plafonnée ou seulement le niveau ?
 - Que survit à la fin d'une partie (niveau, XP, inventaire) ?
@@ -145,7 +152,9 @@ L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendro
 - Restrictions d'équipement : les « armes de mêlée » du Guerrier incluent-elles le bâton et la dague ?
 
 ## État d'avancement
-- Fait : contexte héros (création du profil : nominal, nom déjà utilisé, espèce inconnue).
+- Fait : contexte héros (création du profil : nominal avec équipement et inventaire, plusieurs profils
+  pour le même joueur, nom déjà utilisé par le même joueur ou par un autre). La casse du nom et les erreurs
+  de format sont testées en unitaire.
 - Fait : contexte lobby (ouverture du lobby : nominal avec événement `LobbyOpenEvent`,
   joueur déjà dans un lobby).
 - Fait (branche `feat/join_lobby`) : rejoindre un lobby (nominal avec événement `PlayerJoinedLobbyEvent`,
