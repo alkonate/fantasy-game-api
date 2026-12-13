@@ -150,6 +150,7 @@ L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendro
   la future couche web, pas par le domaine.
 - Lancer une partie : qu'est-ce qui peut faire échouer la création de la partie (et donc déclencher la
   compensation de la saga) ? Un héros supprimé entre-temps ?
+- Liste des lobbys ouverts : dans quel ordre (plus ancien d'abord ?) ? Pour l'instant non spécifié.
 - Restrictions d'équipement : les « armes de mêlée » du Guerrier incluent-elles le bâton et la dague ?
 
 ## État d'avancement
@@ -176,4 +177,7 @@ L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendro
   ses héros du plus ancien au plus récent, liste vide, refus des héros d'un autre joueur avec
   `HeroListAccessDeniedException`). `HeroProfile` porte `createdAt` (`Clock` injectée dans le service) ;
   `HeroProfile.restore(...)` pour les Given.
+- Fait (branche `lobby/feat/list_lobbies`) : liste des lobbys ouverts (`consulter_les_lobbys_ouverts.feature` :
+  seuls les lobbys `OPEN` non pleins, liste vide). `Lobby.isJoinable()` ; `LobbyService` implémente
+  `ListOpenLobbiesUseCase.listOpen()` (sans commande) ; vue `LobbySummary(lobbyId, hostId, playerCount, maxPlayers)`.
 - À faire : choisir un héros, lancer la partie, puis partie, rencontres, combat.

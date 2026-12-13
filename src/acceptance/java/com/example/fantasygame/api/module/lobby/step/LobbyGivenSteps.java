@@ -6,8 +6,12 @@ import com.example.fantasygame.api.module.lobby.model.Lobby;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
 import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
+import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
 
+import java.util.Map;
+
+import static com.example.fantasygame.api.module.lobby.helper.LobbyDataTableParser.requireField;
 import static com.example.fantasygame.api.module.lobby.helper.LobbyTestFixtures.*;
 
 public class LobbyGivenSteps {
@@ -71,6 +75,21 @@ public class LobbyGivenSteps {
         ctx.prepare(() -> {
             LobbyId unknownLobbyId = LobbyId.generate();
             ctx.setTargetLobbyId(unknownLobbyId);
+        });
+    }
+
+    @Given("Les lobbys suivants existent :")
+    public void lesLobbysSuivantsExistent(DataTable dataTable) throws Exception {
+        ctx.prepare(() -> {
+            for (Map<String, String> row : dataTable.asMaps(String.class, String.class)) {
+                Lobby lobby = aLobbyWithPlayerCount(
+                        LobbyId.generate(),
+                        ctx.playerIdFor(requireField(row, "host")),
+                        Integer.parseInt(requireField(row, "playerCount")),
+                        parseLobbyStatus(requireField(row, "status"))
+                );
+                ctx.getRepository().save(lobby);
+            }
         });
     }
 }

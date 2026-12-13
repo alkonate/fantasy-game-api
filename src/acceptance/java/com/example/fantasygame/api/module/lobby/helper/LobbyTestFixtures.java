@@ -55,6 +55,10 @@ public final class LobbyTestFixtures {
     }
 
     public static Lobby anOpenLobbyWithPlayerCount(LobbyId lobbyId, PlayerId hostId, int playerCount) {
+        return aLobbyWithPlayerCount(lobbyId, hostId, playerCount, LobbyStatus.OPEN);
+    }
+
+    public static Lobby aLobbyWithPlayerCount(LobbyId lobbyId, PlayerId hostId, int playerCount, LobbyStatus status) {
         if (playerCount < 1) {
             throw new IllegalArgumentException("playerCount must be at least 1");
         }
@@ -65,7 +69,7 @@ public final class LobbyTestFixtures {
             playerIds.add(PlayerId.generate());
         }
 
-        return aLobbyWithPlayers(lobbyId, hostId, playerIds, LobbyStatus.OPEN);
+        return aLobbyWithPlayers(lobbyId, hostId, playerIds, status);
     }
 
     public static LobbyStatus parseLobbyStatus(String status) {

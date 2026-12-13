@@ -10,7 +10,9 @@ import com.example.fantasygame.api.shared.contracts.IntegrationEventBus;
 import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyEvent;
 
-public class LobbyService implements OpenLobbyUseCase, JoinLobbyUseCase {
+import java.util.List;
+
+public class LobbyService implements OpenLobbyUseCase, JoinLobbyUseCase, ListOpenLobbiesUseCase {
     private final LobbyRepository repository;
     private final IntegrationEventBus bus;
     private final MatchGateway matchService;
@@ -56,5 +58,13 @@ public class LobbyService implements OpenLobbyUseCase, JoinLobbyUseCase {
             repository.save(lobbyFound);
 
             bus.publish(PlayerJoinedLobbyEvent.of(lobbyId.value(),playerId.value()));
+    }
+
+    @Override
+    public List<LobbySummary> listOpen() {
+        return repository.findAll().stream()
+                .filter(Lobby::isJoinable)
+                .map(LobbySummary::of)
+                .toList();
     }
 }

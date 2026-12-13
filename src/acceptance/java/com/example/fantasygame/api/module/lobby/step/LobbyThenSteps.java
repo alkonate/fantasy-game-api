@@ -10,9 +10,17 @@ import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
 import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyEvent;
+import com.example.fantasygame.api.module.lobby.application.LobbySummary;
+import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static com.example.fantasygame.api.module.lobby.helper.LobbyDataTableParser.requireField;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class LobbyThenSteps {
@@ -91,6 +99,44 @@ public class LobbyThenSteps {
             }
             default -> throw new IllegalArgumentException("Unknown refusal reason: " + errorName);
         }
+    }
+
+    @Then("La liste des lobbys retournée est :")
+    public void laListeDesLobbysRetourneeEst(DataTable dataTable) {
+        List<ListedLobby> expected = dataTable.asMaps(String.class, String.class).stream()
+                .map(row -> new ListedLobby(
+                        ctx.playerIdFor(requireField(row, "host")).value(),
+                        Integer.parseInt(requireField(row, "playerCount")),
+                        Integer.parseInt(requireField(row, "maxPlayers"))))
+                .toList();
+        List<ListedLobby> actual = requireLobbyList().stream()
+                .map(summary -> new ListedLobby(summary.hostId(), summary.playerCount(), summary.maxPlayers()))
+                .toList();
+        // The order of the list is not specified: compare without it.
+        assertEquals(sortedByHost(expected), sortedByHost(actual), "Unexpected open lobbies");
+    }
+
+    @Then("La liste des lobbys retournée est vide")
+    public void laListeDesLobbysRetourneeEstVide() {
+        List<LobbySummary> list = requireLobbyList();
+        assertTrue(list.isEmpty(), "Expected an empty list but got " + list);
+    }
+
+    /** What a scenario shows of a listed lobby (the generated lobby id is hidden). */
+    private record ListedLobby(UUID hostId, int playerCount, int maxPlayers) {
+    }
+
+    private static List<ListedLobby> sortedByHost(List<ListedLobby> lobbies) {
+        return lobbies.stream().sorted(Comparator.comparing(ListedLobby::hostId)).toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<LobbySummary> requireLobbyList() {
+        ctx.getCaughtException().ifPresent(ex -> {
+            throw new AssertionError("Unexpected refusal: " + ex.getMessage(), ex);
+        });
+        assertNotNull(ctx.getLastResult(), "No lobby list was returned");
+        return (List<LobbySummary>) ctx.getLastResult();
     }
 
     private Lobby loadTargetLobby() {

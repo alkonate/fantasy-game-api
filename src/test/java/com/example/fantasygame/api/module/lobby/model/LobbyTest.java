@@ -337,4 +337,39 @@ class LobbyTest {
             assertFalse(lobby.isClosed(), "Should not be closed when status is " + status);
         }
     }
+
+    @Nested
+    class Joinable {
+
+        private Lobby lobbyWith(int playerCount, LobbyStatus status) {
+            var hostId = PlayerId.generate();
+            List<Player> players = new ArrayList<>();
+            players.add(Player.of(hostId));
+            while (players.size() < playerCount) {
+                players.add(Player.of(PlayerId.generate()));
+            }
+            return Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(players)
+                    .status(status)
+                    .build();
+        }
+
+        @Test
+        void shouldBeJoinable_whenOpenWithThreePlayers() {
+            assertTrue(lobbyWith(3, LobbyStatus.OPEN).isJoinable());
+        }
+
+        @Test
+        void shouldNotBeJoinable_whenOpenWithFourPlayers() {
+            assertFalse(lobbyWith(4, LobbyStatus.OPEN).isJoinable());
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = LobbyStatus.class, names = {"LOCKED", "CLOSED"})
+        void shouldNotBeJoinable_whenNotOpen(LobbyStatus status) {
+            assertFalse(lobbyWith(1, status).isJoinable());
+        }
+    }
 }
