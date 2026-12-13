@@ -4,6 +4,7 @@ import com.example.fantasygame.api.module.hero.model.exception.InvalidAbilityExc
 import com.example.fantasygame.api.module.hero.model.valueobject.*;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
@@ -15,6 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * modifier, HP minimum...) are tested in their own test class.
  */
 class HeroProfileTest {
+
+    private static final Instant CREATED_AT = Instant.parse("2026-01-01T10:00:00Z");
 
     // --- Helpers ---
 
@@ -31,7 +34,7 @@ class HeroProfileTest {
     }
 
     private static HeroProfile profile(HeroSpecies species, HeroClass heroClass, Map<AbilityType, Integer> abilities) {
-        return HeroProfile.create(PlayerId.generate(), new Name("Yal"), species, heroClass, Abilities.chosen(abilities));
+        return HeroProfile.create(PlayerId.generate(), new Name("Yal"), species, heroClass, Abilities.chosen(abilities), CREATED_AT);
     }
 
     // --- Starting state ---
@@ -52,12 +55,13 @@ class HeroProfileTest {
     void shouldKeepChosenIdentity_whenProfileIsCreated() {
         var playerId = PlayerId.generate();
 
-        var profile = HeroProfile.create(playerId, new Name("Aria"), HeroSpecies.ELF, HeroClass.MAGE, Abilities.chosen(all()));
+        var profile = HeroProfile.create(playerId, new Name("Aria"), HeroSpecies.ELF, HeroClass.MAGE, Abilities.chosen(all()), CREATED_AT);
 
         assertEquals(playerId, profile.playerId());
         assertEquals(new Name("Aria"), profile.name());
         assertEquals(HeroSpecies.ELF, profile.species());
         assertEquals(HeroClass.MAGE, profile.heroClass());
+        assertEquals(CREATED_AT, profile.createdAt());
     }
 
     @Test
@@ -190,12 +194,14 @@ class HeroProfileTest {
         var name = new Name("Yal");
         var abilities = Abilities.chosen(all());
         assertThrows(NullPointerException.class,
-                () -> HeroProfile.create(null, name, HeroSpecies.HUMAN, HeroClass.WARRIOR, abilities));
+                () -> HeroProfile.create(null, name, HeroSpecies.HUMAN, HeroClass.WARRIOR, abilities, CREATED_AT));
         assertThrows(NullPointerException.class,
-                () -> HeroProfile.create(playerId, null, HeroSpecies.HUMAN, HeroClass.WARRIOR, abilities));
+                () -> HeroProfile.create(playerId, null, HeroSpecies.HUMAN, HeroClass.WARRIOR, abilities, CREATED_AT));
         assertThrows(NullPointerException.class,
-                () -> HeroProfile.create(playerId, name, null, HeroClass.WARRIOR, abilities));
+                () -> HeroProfile.create(playerId, name, null, HeroClass.WARRIOR, abilities, CREATED_AT));
         assertThrows(NullPointerException.class,
-                () -> HeroProfile.create(playerId, name, HeroSpecies.HUMAN, null, abilities));
+                () -> HeroProfile.create(playerId, name, HeroSpecies.HUMAN, null, abilities, CREATED_AT));
+        assertThrows(NullPointerException.class,
+                () -> HeroProfile.create(playerId, name, HeroSpecies.HUMAN, HeroClass.WARRIOR, abilities, null));
     }
 }
