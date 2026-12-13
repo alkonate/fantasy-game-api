@@ -1,5 +1,6 @@
 package com.example.fantasygame.api.module.lobby.step;
 
+import com.example.fantasygame.api.module.lobby.application.ChooseHeroCommand;
 import com.example.fantasygame.api.module.lobby.application.JoinLobbyCommand;
 import com.example.fantasygame.api.module.lobby.application.OpenLobbyCommand;
 import com.example.fantasygame.api.module.lobby.context.LobbyCucumberContext;
@@ -40,5 +41,18 @@ public class LobbyWhenSteps {
     @When("Le joueur liste les lobbys ouverts")
     public void leJoueurListeLesLobbysOuverts() {
         ctx.execute(() -> ctx.getLobbyService().listOpen());
+    }
+
+    @When("Le joueur choisit le profil de héros {string} dans le lobby")
+    public void leJoueurChoisitLeProfilDeHeros(String heroName) {
+        LobbyId targetLobbyId = Objects.requireNonNull(
+                ctx.getTargetLobbyId(),
+                "targetLobbyId must be set before choosing a hero"
+        );
+        ctx.setTargetHeroId(ctx.heroIdFor(heroName));
+        ctx.execute(() -> ctx.getLobbyService().chooseHero(new ChooseHeroCommand(
+                targetLobbyId.value(),
+                ctx.getCurrentPlayerId().value(),
+                ctx.getTargetHeroId().value())));
     }
 }

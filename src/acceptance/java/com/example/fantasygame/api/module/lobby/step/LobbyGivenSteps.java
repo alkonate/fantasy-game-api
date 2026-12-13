@@ -3,12 +3,15 @@ package com.example.fantasygame.api.module.lobby.step;
 
 import com.example.fantasygame.api.module.lobby.context.LobbyCucumberContext;
 import com.example.fantasygame.api.module.lobby.model.Lobby;
+import com.example.fantasygame.api.module.lobby.model.entity.Player;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
 import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import static com.example.fantasygame.api.module.lobby.helper.LobbyDataTableParser.requireField;
@@ -91,5 +94,39 @@ public class LobbyGivenSteps {
                 ctx.getRepository().save(lobby);
             }
         });
+    }
+
+    @Given("Le joueur est dans le lobby")
+    public void leJoueurEstDansLeLobby() throws Exception {
+        ctx.prepare(() -> addCurrentPlayerToTargetLobby(Player.of(ctx.getCurrentPlayerId())));
+    }
+
+    @Given("Le joueur est dans le lobby avec le héros {string} choisi")
+    public void leJoueurEstDansLeLobbyAvecLeHerosChoisi(String heroName) throws Exception {
+        ctx.prepare(() -> addCurrentPlayerToTargetLobby(
+                Player.withHero(ctx.getCurrentPlayerId(), ctx.heroIdFor(heroName))));
+    }
+
+    @Given("Le joueur possède le profil de héros {string}")
+    public void leJoueurPossedeLeProfilDeHeros(String heroName) throws Exception {
+        ctx.prepare(() -> ctx.getHeroGateway().addHero(ctx.heroIdFor(heroName), ctx.getCurrentPlayerId()));
+    }
+
+    @Given("Un autre joueur possède le profil de héros {string}")
+    public void unAutreJoueurPossedeLeProfilDeHeros(String heroName) throws Exception {
+        ctx.prepare(() -> ctx.getHeroGateway().addHero(ctx.heroIdFor(heroName), PlayerId.generate()));
+    }
+
+    private void addCurrentPlayerToTargetLobby(Player member) {
+        Lobby lobby = ctx.getRepository().findById(ctx.getTargetLobbyId())
+                .orElseThrow(() -> new IllegalStateException("A lobby must exist before adding the player"));
+        List<Player> players = new ArrayList<>(lobby.getPlayers());
+        players.add(member);
+        ctx.getRepository().save(Lobby.restore()
+                .withId(lobby.getId())
+                .hostedBy(lobby.getHostId())
+                .withPlayers(players)
+                .status(lobby.getStatus())
+                .build());
     }
 }
