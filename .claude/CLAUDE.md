@@ -36,9 +36,9 @@ src/acceptance/
   resources/<contexte>/...      fichiers .feature (Gherkin en français)
   java/.../module/<contexte>/
     <Contexte>AcceptanceTest    runner @Suite (sélectionne les features et le glue du contexte)
-    context/                    état partagé d'un scénario, câblage du service avec les faux
-    dsl/                        <Contexte>Dsl : givens, actions, assertions
-    step/                       steps Cucumber (une ligne vers le DSL)
+    context/                    état partagé d'un scénario (prepare / execute), câblage du service avec les faux
+    helper/                     fixtures (valeurs par défaut, commandes), parser de DataTable, assertions
+    step/                       steps Cucumber Given / When / Then + hook de nettoyage
     infrastructure/             faux : TestInMemoryEventBus, TestInMemory<Agrégat>Repository
 ```
 
@@ -84,20 +84,16 @@ src/acceptance/
 
 ## Conventions des tests d'acceptation (Cucumber)
 - Un runner et un glue séparés par contexte. Les mêmes phrases peuvent exister dans deux contextes.
-- Steps minces : une ligne par step qui appelle le DSL. Le DSL (`<Contexte>Dsl`) fait la traduction et les assertions.
-- Méthodes du DSL nommées par une action au présent :
-  - Given : prépare l'état directement (repository, faux) : `save...`, `delete...`, `register...`
-    (`savePlayerInLobby`, `saveLobbyOpenedBy("Alice")`, `deleteAllHeroProfiles`, `registerDefaultPlayer`) ;
-  - When : le nom du use case appelé (`openLobby`, `joinLobby`, `createHeroProfileNamed("Yal")`) ;
-  - Then : préfixe `assert`.
+- Pas de classe DSL (décision d'équipe) : les steps lisent la DataTable (parser de `helper/`), construisent
+  la commande ou l'agrégat avec les fixtures de `helper/` et passent par le contexte Cucumber.
 - Le `Given` prépare l'état via le repository, jamais via le use case (pas d'événement, pas de dépendance au comportement testé).
-- Seul le `When` appelle le use case. Il intercepte l'exception et la range dans le contexte.
+- Seul le `When` appelle le use case, via `ctx.execute(...)` qui intercepte l'exception et la range dans le contexte.
 - Un seul `Then` avec un tableau clé/valeur pour décrire un résultat. Les clés reprennent les noms du code
   (`name`, `maxHp`...), les valeurs reprennent les codes du domaine (`HUMAN`, `WARRIOR`).
-- On ne montre dans un scénario que ce qui est pertinent ; le reste est caché dans des valeurs par défaut du DSL.
+- On ne montre dans un scénario que ce qui est pertinent ; le reste est caché dans des valeurs par défaut des fixtures.
 - Les règles de détail (validation de format, tableaux espèce / classe, plafond) restent en test unitaire.
   En acceptance, un seul scénario de donnée invalide pour prouver le câblage.
-- Un seul contexte Cucumber par scénario (PicoContainer) ; le service et le DSL partagent les mêmes instances de faux.
+- Un seul contexte Cucumber par scénario (PicoContainer) ; le service et les steps partagent les mêmes instances de faux.
 - Titres de scénarios : un résultat ou un refus avec sa cause (« Refus d'un nom de héros déjà utilisé »).
 - Un scénario écrit mais pas encore implémenté est tagué `@todo` ; le runner l'exclut (`not @todo`).
 
@@ -112,6 +108,10 @@ src/acceptance/
   (sous-classes de `PlayerValidationException`), testées en unitaire seulement (pas de scénario Cucumber).
 - `PasswordHasher` est un port du domaine (`player/model`), implémenté hors du domaine.
 - `Player.restore(...)` reconstruit un joueur stocké sans règle de création.
+- Connexion : par courriel seulement (pas le pseudonyme), insensible à la casse. Tout échec (courriel
+  inconnu ou mal formé, mauvais mot de passe ou mot de passe mal formé) lève la même
+  `InvalidCredentialsException` (message générique). La vérification du mot de passe est faite par
+  `Player.authenticate(PlainPassword, PasswordHasher)`. `login` retourne le `PlayerId`.
 
 ## Règles du lobby (sujet + clarifications du client)
 - Un lobby accueille au maximum 4 joueurs (sujet).
@@ -137,7 +137,9 @@ L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendro
 - Double espace dans un nom (« Jean  Pierre ») : permis ?
 - XP au-delà du niveau 5 : plafonnée ou seulement le niveau ?
 - Que survit à la fin d'une partie (niveau, XP, inventaire) ?
-- Authentification : d'où vient `playerId` ?
+- Authentification : d'où vient `playerId` ? Mécanisme attendu pour le maintien de la session (jeton ?
+  durée ? déconnexion ?). Décision provisoire : `login` retourne le `PlayerId` ; la session sera gérée par
+  la future couche web, pas par le domaine.
 - Lancer une partie : qu'est-ce qui peut faire échouer la création de la partie (et donc déclencher la
   compensation de la saga) ? Un héros supprimé entre-temps ?
 - Restrictions d'équipement : les « armes de mêlée » du Guerrier incluent-elles le bâton et la dague ?
@@ -154,4 +156,6 @@ L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendro
   scénarios nominal avec événement `PlayerCreatedEvent` et mot de passe haché via `PasswordHasher`,
   pseudonyme déjà utilisé (insensible à la casse), courriel déjà utilisé).
   `Guest` crée le `Player` ; `PlayerService` implémente `CreatePlayerAccountUseCase`.
+- Fait (branche `player/feat/login`) : connexion du joueur (`connexion_joueur.feature` : courriel,
+  mauvais mot de passe, courriel inconnu) ; `PlayerService` implémente `LoginPlayerUseCase`.
 - À faire : choisir un héros, lancer la partie, puis partie, rencontres, combat.

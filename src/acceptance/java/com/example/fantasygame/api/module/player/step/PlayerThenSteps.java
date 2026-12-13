@@ -2,6 +2,7 @@ package com.example.fantasygame.api.module.player.step;
 
 import com.example.fantasygame.api.module.player.context.CucumberPlayerContext;
 import com.example.fantasygame.api.module.player.model.exception.EmailAlreadyExistsException;
+import com.example.fantasygame.api.module.player.model.exception.InvalidCredentialsException;
 import com.example.fantasygame.api.module.player.model.exception.UsernameAlreadyExistsException;
 import com.example.fantasygame.api.module.player.model.Player;
 import com.example.fantasygame.api.module.player.model.valueobject.Email;
@@ -79,6 +80,28 @@ public class PlayerThenSteps {
         }
     }
 
+    @Then("Le joueur {string} est connecté")
+    public void leJoueurEstConnecte(String username) {
+        ctx.getCaughtException().ifPresent(ex -> {
+            throw new AssertionError("Expected login to succeed, but failed with: " + ex.getMessage(), ex);
+        });
+
+        Player expected = ctx.getRepository()
+                .findByUsername(Username.of(username))
+                .orElseThrow(() -> new AssertionError("No player found in repository for username: " + username));
+
+        assertEquals(expected.id(), ctx.getTargetPlayerId(), "Login returned another player's id");
+    }
+
+    @Then("La connexion échoue avec l'erreur d'identifiants invalides")
+    public void laConnexionEchoueAvecLErreurDIdentifiantsInvalides() {
+        var caught = ctx.getCaughtException()
+                .orElseThrow(() -> new AssertionError("Expected login to fail, but it succeeded"));
+
+        var ex = requireExceptionType(caught, InvalidCredentialsException.class);
+        assertEquals(InvalidCredentialsException.MESSAGE, ex.getMessage());
+        assertNull(ctx.getTargetPlayerId(), "No player must be authenticated");
+    }
 
     private <P, T extends IntegrationEvent<P>> T requireLastEvent(Class<T> eventType) {
         T event = ctx.getEventBus()

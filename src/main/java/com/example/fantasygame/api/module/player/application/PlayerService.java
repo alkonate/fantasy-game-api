@@ -1,18 +1,23 @@
 package com.example.fantasygame.api.module.player.application;
 
 import com.example.fantasygame.api.module.player.model.exception.EmailAlreadyExistsException;
+import com.example.fantasygame.api.module.player.model.exception.InvalidCredentialsException;
+import com.example.fantasygame.api.module.player.model.exception.PlayerValidationException;
 import com.example.fantasygame.api.module.player.model.exception.UsernameAlreadyExistsException;
 import com.example.fantasygame.api.module.player.model.Guest;
 import com.example.fantasygame.api.module.player.model.PasswordHasher;
 import com.example.fantasygame.api.module.player.model.Player;
 import com.example.fantasygame.api.module.player.model.PlayerRepository;
+import com.example.fantasygame.api.module.player.model.valueobject.Email;
+import com.example.fantasygame.api.module.player.model.valueobject.PlainPassword;
 import com.example.fantasygame.api.module.player.model.valueobject.PlayerId;
 import com.example.fantasygame.api.shared.contracts.IntegrationEventBus;
 import com.example.fantasygame.api.shared.contracts.player.PlayerCreatedEvent;
 
 import java.util.Objects;
+import java.util.Optional;
 
-public class PlayerService implements CreatePlayerAccountUseCase {
+public class PlayerService implements CreatePlayerAccountUseCase, LoginPlayerUseCase {
 
     private final PasswordHasher hasher;
     private final PlayerRepository repository;
@@ -43,4 +48,31 @@ public class PlayerService implements CreatePlayerAccountUseCase {
         return saved.id();
     }
 
+    @Override
+    public PlayerId login(LoginPlayerCommand cmd) {
+        Objects.requireNonNull(cmd, "cmd must not be null");
+        Objects.requireNonNull(cmd.email(), "email must not be null");
+        Objects.requireNonNull(cmd.plainPassword(), "plainPassword must not be null");
+
+        // Unknown account, malformed email or malformed password: same generic error.
+        Player player = findByEmail(cmd.email()).orElseThrow(InvalidCredentialsException::new);
+        player.authenticate(toPlainPassword(cmd.plainPassword()), hasher);
+        return player.id();
+    }
+
+    private Optional<Player> findByEmail(String email) {
+        try {
+            return repository.findByEmail(Email.of(email));
+        } catch (PlayerValidationException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static PlainPassword toPlainPassword(String plainPassword) {
+        try {
+            return PlainPassword.of(plainPassword);
+        } catch (PlayerValidationException e) {
+            throw new InvalidCredentialsException();
+        }
+    }
 }

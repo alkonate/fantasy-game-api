@@ -11,6 +11,7 @@ import java.util.Map;
 import static com.example.fantasygame.api.module.player.helper.PlayerDataTableParser.requireField;
 import static com.example.fantasygame.api.module.player.helper.PlayerFixtures.createPlayerAccountCmd;
 import static com.example.fantasygame.api.module.player.helper.PlayerFixtures.createPlayerAccountCmdWithEmail;
+import static com.example.fantasygame.api.module.player.helper.PlayerFixtures.loginPlayerCmd;
 
 public class PlayerWhenSteps {
     private final CucumberPlayerContext ctx;
@@ -47,5 +48,15 @@ public class PlayerWhenSteps {
             var command = createPlayerAccountCmd("test", email, "secret123!");
             ctx.getService().create(command);
         });
+    }
+
+    @When("Le joueur tente de se connecter avec :")
+    public void leJoueurTenteDeSeConnecterAvec(DataTable dataTable) {
+        Map<String, String> row = dataTable.asMaps(String.class, String.class).getFirst();
+        String email = requireField(row, "email");
+        String plainPassword = requireField(row, "password");
+
+        ctx.execute(() -> ctx.setTargetPlayerId(
+                ctx.getService().login(loginPlayerCmd(email, plainPassword))));
     }
 }

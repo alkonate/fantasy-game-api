@@ -8,6 +8,7 @@ import com.example.fantasygame.api.module.player.model.valueobject.Username;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 public class InMemoryPlayerRepository implements PlayerRepository {
     protected final Map<PlayerId, Player> players = new HashMap<>();
@@ -27,5 +28,10 @@ public class InMemoryPlayerRepository implements PlayerRepository {
     @Override
     public boolean existsByEmail(Email email) {
         return players.values().stream().anyMatch(player -> player.email().equals(email));
+    }
+
+    @Override
+    public Optional<Player> findByEmail(Email email) {
+        return players.values().stream().filter(player -> player.email().equals(email)).findFirst();
     }
 }

@@ -1,7 +1,9 @@
 package com.example.fantasygame.api.module.player.model;
 
+import com.example.fantasygame.api.module.player.model.exception.InvalidCredentialsException;
 import com.example.fantasygame.api.module.player.model.valueobject.Email;
 import com.example.fantasygame.api.module.player.model.valueobject.HashedPassword;
+import com.example.fantasygame.api.module.player.model.valueobject.PlainPassword;
 import com.example.fantasygame.api.module.player.model.valueobject.PlayerId;
 import com.example.fantasygame.api.module.player.model.valueobject.Username;
 import org.junit.jupiter.api.Nested;
@@ -111,6 +113,53 @@ class PlayerTest {
             Player player = Player.register(USERNAME, EMAIL, PASSWORD);
 
             assertNotEquals(player.id(), player);
+        }
+    }
+
+    @Nested
+    class Authentication {
+
+        /** Deterministic hasher: the hash of "x" is "hashed_x". */
+        private final PasswordHasher hasher = new PasswordHasher() {
+            @Override
+            public HashedPassword hash(PlainPassword plainPassword) {
+                return HashedPassword.of("hashed_" + plainPassword.plain());
+            }
+
+            @Override
+            public boolean verify(PlainPassword plainPassword, HashedPassword hashedPassword) {
+                return hash(plainPassword).equals(hashedPassword);
+            }
+        };
+
+        private final Player player = Player.register(USERNAME, EMAIL, PASSWORD);
+
+        @Test
+        void shouldAuthenticate_whenPasswordMatches() {
+            assertDoesNotThrow(() -> player.authenticate(PlainPassword.of("secret123!"), hasher));
+        }
+
+        @Test
+        void shouldThrowInvalidCredentialsException_whenPasswordDoesNotMatch() {
+            assertThrows(InvalidCredentialsException.class,
+                    () -> player.authenticate(PlainPassword.of("wrongPass99!"), hasher));
+        }
+
+        @Test
+        void shouldThrowInvalidCredentialsException_whenPasswordDiffersOnlyByCase() {
+            assertThrows(InvalidCredentialsException.class,
+                    () -> player.authenticate(PlainPassword.of("SECRET123!"), hasher));
+        }
+
+        @Test
+        void shouldThrowNullPointerException_whenPasswordIsNull() {
+            assertThrows(NullPointerException.class, () -> player.authenticate(null, hasher));
+        }
+
+        @Test
+        void shouldThrowNullPointerException_whenHasherIsNull() {
+            assertThrows(NullPointerException.class,
+                    () -> player.authenticate(PlainPassword.of("secret123!"), null));
         }
     }
 }
