@@ -2,55 +2,73 @@ package com.example.fantasygame.api.module.player.model;
 
 import com.example.fantasygame.api.module.player.model.valueobject.Email;
 import com.example.fantasygame.api.module.player.model.valueobject.HashedPassword;
+import com.example.fantasygame.api.module.player.model.valueobject.PlayerId;
 import com.example.fantasygame.api.module.player.model.valueobject.Username;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 class PlayerTest {
+
+    private static final Username USERNAME = Username.of("Aria");
+    private static final Email EMAIL = Email.of("aria@example.com");
+    private static final HashedPassword PASSWORD = HashedPassword.of("hashed_secret123!");
 
     @Nested
     class Registration {
 
         @Test
-        void registersPlayerWithGeneratedIdAndAttributes() {
-            Username username = Username.of("Aria");
-            Email email = Email.of("aria@example.com");
-            HashedPassword password = HashedPassword.of("hashed_secret123!");
-
-            Player player = Player.register(username, email, password);
-
-            assertNotNull(player.id());
-            assertEquals(username, player.username());
-            assertEquals(email, player.email());
-            assertEquals(password, player.password());
+        void shouldGenerateId_whenPlayerIsRegistered() {
+            assertNotNull(Player.register(USERNAME, EMAIL, PASSWORD).id());
         }
 
         @Test
-        void generatesDistinctIdsForSeparateRegistrations() {
-            Username username = Username.of("Aria");
-            Email email = Email.of("aria@example.com");
-            HashedPassword password = HashedPassword.of("hashed_secret123!");
+        void shouldKeepAttributes_whenPlayerIsRegistered() {
+            Player player = Player.register(USERNAME, EMAIL, PASSWORD);
 
-            Player first = Player.register(username, email, password);
-            Player second = Player.register(username, email, password);
+            assertEquals(USERNAME, player.username());
+            assertEquals(EMAIL, player.email());
+            assertEquals(PASSWORD, player.password());
+        }
+
+        @Test
+        void shouldGenerateDistinctIds_whenRegisteredTwice() {
+            Player first = Player.register(USERNAME, EMAIL, PASSWORD);
+            Player second = Player.register(USERNAME, EMAIL, PASSWORD);
 
             assertNotEquals(first.id(), second.id());
         }
 
         @Test
-        void rejectsNullAttributesOnRegistration() {
-            Username username = Username.of("Aria");
-            Email email = Email.of("aria@example.com");
-            HashedPassword password = HashedPassword.of("hashed_secret123!");
+        void shouldThrowNullPointerException_whenUsernameIsNull() {
+            assertThrows(NullPointerException.class, () -> Player.register(null, EMAIL, PASSWORD));
+        }
 
-            assertThrows(NullPointerException.class, () -> Player.register(null, email, password));
-            assertThrows(NullPointerException.class, () -> Player.register(username, null, password));
-            assertThrows(NullPointerException.class, () -> Player.register(username, email, null));
+        @Test
+        void shouldThrowNullPointerException_whenEmailIsNull() {
+            assertThrows(NullPointerException.class, () -> Player.register(USERNAME, null, PASSWORD));
+        }
+
+        @Test
+        void shouldThrowNullPointerException_whenPasswordIsNull() {
+            assertThrows(NullPointerException.class, () -> Player.register(USERNAME, EMAIL, null));
+        }
+    }
+
+    @Nested
+    class Restoration {
+
+        @Test
+        void shouldKeepGivenId_whenPlayerIsRestored() {
+            PlayerId id = PlayerId.generate();
+
+            assertEquals(id, Player.restore(id, USERNAME, EMAIL, PASSWORD).id());
+        }
+
+        @Test
+        void shouldThrowNullPointerException_whenRestoredIdIsNull() {
+            assertThrows(NullPointerException.class, () -> Player.restore(null, USERNAME, EMAIL, PASSWORD));
         }
     }
 
@@ -58,28 +76,41 @@ class PlayerTest {
     class IdentityAndEquality {
 
         @Test
-        void equalityDependsOnlyOnPlayerId() {
-            Username username = Username.of("Aria");
-            Email email = Email.of("aria@example.com");
-            HashedPassword password = HashedPassword.of("hashed_secret123!");
+        void shouldBeEqual_whenIdsAreEqualAndAttributesDiffer() {
+            PlayerId id = PlayerId.generate();
+            Player player = Player.restore(id, USERNAME, EMAIL, PASSWORD);
+            Player renamed = Player.restore(id, Username.of("Arya"), Email.of("arya@example.com"), HashedPassword.of("other"));
 
-            Player player = Player.register(username, email, password);
-
-            assertEquals(player, player);
-            assertEquals(player.hashCode(), player.hashCode());
+            assertEquals(player, renamed);
         }
 
         @Test
-        void differentRegisteredPlayersAreNotEqual() {
-            Username username = Username.of("Aria");
-            Email email = Email.of("aria@example.com");
-            HashedPassword password = HashedPassword.of("hashed_secret123!");
+        void shouldHaveSameHashCode_whenIdsAreEqual() {
+            PlayerId id = PlayerId.generate();
+            Player player = Player.restore(id, USERNAME, EMAIL, PASSWORD);
+            Player renamed = Player.restore(id, Username.of("Arya"), Email.of("arya@example.com"), HashedPassword.of("other"));
 
-            Player first = Player.register(username, email, password);
-            Player second = Player.register(username, email, password);
+            assertEquals(player.hashCode(), renamed.hashCode());
+        }
+
+        @Test
+        void shouldNotBeEqual_whenIdsDifferAndAttributesAreEqual() {
+            Player first = Player.register(USERNAME, EMAIL, PASSWORD);
+            Player second = Player.register(USERNAME, EMAIL, PASSWORD);
 
             assertNotEquals(first, second);
         }
+
+        @Test
+        void shouldNotBeEqual_whenComparedWithNull() {
+            assertNotEquals(null, Player.register(USERNAME, EMAIL, PASSWORD));
+        }
+
+        @Test
+        void shouldNotBeEqual_whenComparedWithAnotherType() {
+            Player player = Player.register(USERNAME, EMAIL, PASSWORD);
+
+            assertNotEquals(player.id(), player);
+        }
     }
 }
-

@@ -101,6 +101,18 @@ src/acceptance/
 - Titres de scénarios : un résultat ou un refus avec sa cause (« Refus d'un nom de héros déjà utilisé »).
 - Un scénario écrit mais pas encore implémenté est tagué `@todo` ; le runner l'exclut (`not @todo`).
 
+## Règles du joueur (clarifications du client)
+- Pseudonyme (`Username`) : 3 à 30 caractères, lettres ASCII, chiffres et `_` ; insensible à la casse
+  (« aria » = « aRia »), la casse saisie est conservée pour l'affichage. Unique dans le système (use case).
+- Courriel (`Email`) : format simple `local@domaine.ext` (un seul `@`, aucun espace, un point dans le domaine) ;
+  insensible à la casse. Unique dans le système (use case).
+- Mot de passe en clair (`PlainPassword`) : au moins 8 caractères. Ni `PlainPassword` ni `HashedPassword`
+  n'affichent leur valeur dans `toString`.
+- Erreurs de format : `InvalidUsernameException`, `InvalidEmailException`, `InvalidPasswordException`
+  (sous-classes de `PlayerValidationException`), testées en unitaire seulement (pas de scénario Cucumber).
+- `PasswordHasher` est un port du domaine (`player/model`), implémenté hors du domaine.
+- `Player.restore(...)` reconstruit un joueur stocké sans règle de création.
+
 ## Règles du lobby (sujet + clarifications du client)
 - Un lobby accueille au maximum 4 joueurs (sujet).
 - Le joueur qui ouvre le lobby le rejoint automatiquement et en est l'hôte (`host`).

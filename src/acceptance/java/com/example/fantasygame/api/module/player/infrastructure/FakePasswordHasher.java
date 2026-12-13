@@ -1,13 +1,13 @@
 package com.example.fantasygame.api.module.player.infrastructure;
 
-import com.example.fantasygame.api.module.player.application.PasswordHasher;
+import com.example.fantasygame.api.module.player.model.PasswordHasher;
 import com.example.fantasygame.api.module.player.model.valueobject.HashedPassword;
 import com.example.fantasygame.api.module.player.model.valueobject.PlainPassword;
 
 public class FakePasswordHasher implements PasswordHasher {
     @Override
     public HashedPassword hash(PlainPassword plainPassword) {
-        return new HashedPassword("hashed_" + plainPassword);
+        return new HashedPassword("hashed_" + plainPassword.plain());
     }
 
     @Override

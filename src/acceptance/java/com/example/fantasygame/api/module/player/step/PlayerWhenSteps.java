@@ -23,13 +23,13 @@ public class PlayerWhenSteps {
 
         String username = requireField(row, "username");
         String email = requireField(row, "email");
-        String planPassword = requireField(row, "password");
+        String plainPassword = requireField(row, "password");
 
         ctx.execute(() -> {
-            var command = createPlayerAccountCmd(username, email, planPassword);
+            var command = createPlayerAccountCmd(username, email, plainPassword);
             var createdId = ctx.getService().create(command);
             ctx.setTargetPlayerId(createdId);
-            ctx.setPlainPassword(PlainPassword.of(planPassword));
+            ctx.setPlainPassword(PlainPassword.of(plainPassword));
         });
     }
 
