@@ -1,7 +1,9 @@
 package com.example.fantasygame.api.module.player.model;
 
+import com.example.fantasygame.api.module.player.model.exception.InvalidCredentialsException;
 import com.example.fantasygame.api.module.player.model.valueobject.Email;
 import com.example.fantasygame.api.module.player.model.valueobject.HashedPassword;
+import com.example.fantasygame.api.module.player.model.valueobject.PlainPassword;
 import com.example.fantasygame.api.module.player.model.valueobject.PlayerId;
 import com.example.fantasygame.api.module.player.model.valueobject.Username;
 import lombok.Getter;
@@ -43,6 +45,19 @@ public final class Player {
             HashedPassword password
     ) {
         return new Player(id, username, email, password);
+    }
+
+    /**
+     * Checks the given password against the stored hash.
+     *
+     * @throws InvalidCredentialsException when the password does not match
+     */
+    public void authenticate(PlainPassword plainPassword, PasswordHasher passwordHasher) {
+        Objects.requireNonNull(plainPassword, "plainPassword must not be null");
+        Objects.requireNonNull(passwordHasher, "passwordHasher must not be null");
+        if (!passwordHasher.verify(plainPassword, password)) {
+            throw new InvalidCredentialsException();
+        }
     }
 
     @Override

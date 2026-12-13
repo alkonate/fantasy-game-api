@@ -1,6 +1,7 @@
 package com.example.fantasygame.api.module.player.helper;
 
 import com.example.fantasygame.api.module.player.application.CreatePlayerAccountCommand;
+import com.example.fantasygame.api.module.player.application.LoginPlayerCommand;
 import com.example.fantasygame.api.module.player.model.Player;
 import com.example.fantasygame.api.module.player.model.valueobject.Email;
 import com.example.fantasygame.api.module.player.model.valueobject.HashedPassword;
@@ -50,5 +51,13 @@ public final class PlayerFixtures {
                 Email.of(email),
                 HashedPassword.of("hashed_secret123!")
         );
+    }
+
+    public static Player aPlayer(String username, String email, HashedPassword hashedPassword) {
+        return Player.register(Username.of(username), Email.of(email), hashedPassword);
+    }
+
+    public static LoginPlayerCommand loginPlayerCmd(String email, String plainPassword) {
+        return new LoginPlayerCommand(email, plainPassword);
     }
 }
