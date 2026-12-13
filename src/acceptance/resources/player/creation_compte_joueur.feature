@@ -23,3 +23,11 @@ Feature: Création d'un compte joueur
     Given Un compte joueur avec le courriel "aria@example.com" existe
     When Un visiteur demande à créer un compte joueur avec le courriel "aria@example.com"
     Then La demande est refusée car "EmailAlreadyExists"
+
+  Scenario: Refus d'un pseudonyme déjà utilisé, signalé avant le courriel déjà utilisé
+    Given Un compte joueur avec le pseudonyme "Aria" existe
+    And Un compte joueur avec le courriel "bob@example.com" existe
+    When Un visiteur demande à créer un compte joueur avec :
+      | username | email           | password   |
+      | Aria     | bob@example.com | secret123! |
+    Then La demande est refusée car "UsernameAlreadyExists"

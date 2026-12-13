@@ -39,10 +39,15 @@ public final class PlayerFixtures {
         );
     }
 
+    /**
+     * The username is derived from the local part of the email ("bob@example.com" -> "bob"),
+     * so that it does not collide with a player created by {@link #aPlayer(String)}.
+     */
     public static Player aPlayerWithEmail(String email) {
+        String localPart = Objects.requireNonNull(email).substring(0, email.indexOf('@'));
         return Player.register(
-                Username.of("aria"),
-                Email.of(Objects.requireNonNull(email)),
+                Username.of(localPart.replaceAll("[^A-Za-z0-9_]", "_")),
+                Email.of(email),
                 HashedPassword.of("hashed_secret123!")
         );
     }
