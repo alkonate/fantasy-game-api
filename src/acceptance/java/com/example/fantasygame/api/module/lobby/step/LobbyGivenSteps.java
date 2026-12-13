@@ -117,6 +117,51 @@ public class LobbyGivenSteps {
         ctx.prepare(() -> ctx.getHeroGateway().addHero(ctx.heroIdFor(heroName), PlayerId.generate()));
     }
 
+    @Given("Le lobby suivant existe :")
+    public void leLobbySuivantExiste(DataTable dataTable) throws Exception {
+        Map<String, String> row = singleRow(dataTable);
+        ctx.prepare(() -> {
+            LobbyId lobbyId = LobbyId.generate();
+            ctx.getRepository().save(aLobbyWithPlayers(
+                    lobbyId,
+                    ctx.playerIdFor(requireField(row, "host")),
+                    List.of(),
+                    parseLobbyStatus(requireField(row, "status"))));
+            ctx.setTargetLobbyId(lobbyId);
+        });
+    }
+
+    @Given("Les joueurs suivants sont dans ce lobby :")
+    public void lesJoueursSuivantsSontDansCeLobby(DataTable dataTable) throws Exception {
+        ctx.prepare(() -> {
+            List<Player> members = dataTable.asMaps(String.class, String.class).stream()
+                    .map(row -> {
+                        PlayerId playerId = ctx.playerIdFor(requireField(row, "player"));
+                        String heroName = row.get("selectedHero");
+                        return heroName == null || heroName.isBlank()
+                                ? Player.of(playerId)
+                                : Player.withHero(playerId, ctx.heroIdFor(heroName.trim()));
+                    })
+                    .toList();
+            Lobby lobby = ctx.getRepository().findById(ctx.getTargetLobbyId())
+                    .orElseThrow(() -> new IllegalStateException("A lobby must exist before adding players"));
+            ctx.getRepository().save(Lobby.restore()
+                    .withId(lobby.getId())
+                    .hostedBy(lobby.getHostId())
+                    .withPlayers(members)
+                    .status(lobby.getStatus())
+                    .build());
+        });
+    }
+
+    private static Map<String, String> singleRow(DataTable dataTable) {
+        List<Map<String, String>> rows = dataTable.asMaps(String.class, String.class);
+        if (rows.size() != 1) {
+            throw new IllegalArgumentException("Expected exactly one row but got " + rows.size());
+        }
+        return rows.get(0);
+    }
+
     private void addCurrentPlayerToTargetLobby(Player member) {
         Lobby lobby = ctx.getRepository().findById(ctx.getTargetLobbyId())
                 .orElseThrow(() -> new IllegalStateException("A lobby must exist before adding the player"));

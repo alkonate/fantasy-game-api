@@ -14,6 +14,7 @@ import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.HeroChosenInLobbyEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyEvent;
+import com.example.fantasygame.api.module.lobby.application.LobbyDetails;
 import com.example.fantasygame.api.module.lobby.application.LobbySummary;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.And;
@@ -158,6 +159,43 @@ public class LobbyThenSteps {
     public void laListeDesLobbysRetourneeEstVide() {
         List<LobbySummary> list = requireLobbyList();
         assertTrue(list.isEmpty(), "Expected an empty list but got " + list);
+    }
+
+    @Then("Le détail du lobby retourné est :")
+    public void leDetailDuLobbyRetourneEst(DataTable dataTable) {
+        List<Map<String, String>> rows = dataTable.asMaps(String.class, String.class);
+        assertEquals(1, rows.size(), "Expected exactly one row describing the lobby");
+        Map<String, String> expected = rows.get(0);
+        LobbyDetails details = requireLobbyDetails();
+        assertEquals(ctx.getTargetLobbyId().value(), details.lobbyId(), "Unexpected lobby id");
+        assertEquals(ctx.playerIdFor(requireField(expected, "host")).value(), details.hostId(), "Unexpected host");
+        assertEquals(requireField(expected, "status"), details.status(), "Unexpected status");
+    }
+
+    @Then("Les membres du lobby retournés sont :")
+    public void lesMembresDuLobbyRetournesSont(DataTable dataTable) {
+        List<LobbyDetails.Member> expected = dataTable.asMaps(String.class, String.class).stream()
+                .map(row -> {
+                    String heroName = row.get("selectedHero");
+                    return new LobbyDetails.Member(
+                            ctx.playerIdFor(requireField(row, "player")).value(),
+                            heroName == null || heroName.isBlank() ? null : ctx.heroIdFor(heroName.trim()).value());
+                })
+                .toList();
+        // The order of the members is not specified: compare without it.
+        assertEquals(sortedByPlayer(expected), sortedByPlayer(requireLobbyDetails().members()), "Unexpected lobby members");
+    }
+
+    private static List<LobbyDetails.Member> sortedByPlayer(List<LobbyDetails.Member> members) {
+        return members.stream().sorted(Comparator.comparing(LobbyDetails.Member::playerId)).toList();
+    }
+
+    private LobbyDetails requireLobbyDetails() {
+        ctx.getCaughtException().ifPresent(ex -> {
+            throw new AssertionError("Unexpected refusal: " + ex.getMessage(), ex);
+        });
+        assertInstanceOf(LobbyDetails.class, ctx.getLastResult(), "No lobby details were returned");
+        return (LobbyDetails) ctx.getLastResult();
     }
 
     /** What a scenario shows of a listed lobby (the generated lobby id is hidden). */
