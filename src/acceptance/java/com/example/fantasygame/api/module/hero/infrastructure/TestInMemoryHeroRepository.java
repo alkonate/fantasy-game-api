@@ -5,8 +5,6 @@ import com.example.fantasygame.api.module.hero.model.valueobject.HeroProfileId;
 
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 public class TestInMemoryHeroRepository extends InMemoryHeroProfileRepository {
 
     public Optional<HeroProfile> findById(HeroProfileId id) {
@@ -15,6 +13,10 @@ public class TestInMemoryHeroRepository extends InMemoryHeroProfileRepository {
         }
 
         return Optional.empty();
+    }
+
+    public int count() {
+        return heroes.size();
     }
 
     public void clear(){

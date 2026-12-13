@@ -20,14 +20,14 @@ public class HeroProfileService implements CreateHeroProfileUseCase {
     @Override
     public HeroProfileId create(CreateHeroProfileCommand cmd) {
         var playerId = new PlayerId(cmd.playerId());
-        var profileExist = repository.findByName(new Name(cmd.name()));
-        if (profileExist.isPresent()) {
-            throw new HeroNameExistsException(cmd.name());
+        var name = new Name(cmd.name() == null ? null : cmd.name().strip());
+        if (repository.findByName(name).isPresent()) {
+            throw new HeroNameExistsException(name.value());
         }
 
         var profile = HeroProfile.create(
                 playerId,
-                new Name(cmd.name()),
+                name,
                 HeroSpecies.from(cmd.species()),
                 HeroClass.from(cmd.heroClass()),
                 Abilities.chosenFromNames(cmd.abilities())
@@ -35,7 +35,7 @@ public class HeroProfileService implements CreateHeroProfileUseCase {
 
         var profileId = repository.save(profile).id();
 
-        bus.publish(HeroProfileCreatedEvent.of(profileId.value(),playerId.value(),profile.name().toString()));
+        bus.publish(HeroProfileCreatedEvent.of(profileId.value(),playerId.value(),profile.name().value()));
 
         return profileId;
     }

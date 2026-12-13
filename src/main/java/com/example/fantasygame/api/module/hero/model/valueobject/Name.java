@@ -2,6 +2,7 @@ package com.example.fantasygame.api.module.hero.model.valueobject;
 
 import com.example.fantasygame.api.module.hero.model.exception.InvalidHeroNameException;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 public record Name(String value) {
@@ -22,5 +23,22 @@ public record Name(String value) {
             throw new InvalidHeroNameException(
                     "Name must contain only letters and spaces, and must not start or end with a space.");
         }
+    }
+
+    @Override
+    public String toString() {
+        return value;
+    }
+
+    // Names are case-insensitive: "thorin" and "Thorin" are the same name. The typed case is kept.
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof Name(String other)
+                && value.toLowerCase(Locale.ROOT).equals(other.toLowerCase(Locale.ROOT));
+    }
+
+    @Override
+    public int hashCode() {
+        return value.toLowerCase(Locale.ROOT).hashCode();
     }
 }

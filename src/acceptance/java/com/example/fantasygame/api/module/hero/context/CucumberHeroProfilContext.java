@@ -1,10 +1,11 @@
 package com.example.fantasygame.api.module.hero.context;
 
+import com.example.fantasygame.api.module.hero.application.CreateHeroProfileCommand;
 import com.example.fantasygame.api.module.hero.application.HeroProfileService;
 import com.example.fantasygame.api.module.hero.infrastructure.TestInMemoryEventBus;
 import com.example.fantasygame.api.module.hero.infrastructure.TestInMemoryHeroRepository;
 import com.example.fantasygame.api.module.hero.model.valueobject.HeroProfileId;
-import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
+import com.example.fantasygame.api.module.hero.model.valueobject.PlayerId;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -20,7 +21,10 @@ public class CucumberHeroProfilContext {
 
     @Setter
     private HeroProfileId targetHeroProfileId;
+    @Setter
+    private CreateHeroProfileCommand lastCommand;
     private RuntimeException caughtException;
+    private int heroCountBeforeExecute;
 
     public CucumberHeroProfilContext(HeroProfileService service, TestInMemoryHeroRepository repository, TestInMemoryEventBus bus) {
         this.service = service;
@@ -34,6 +38,7 @@ public class CucumberHeroProfilContext {
 
     public void execute(Runnable action) {
         this.caughtException = null;
+        this.heroCountBeforeExecute = repository.count();
         try {
             action.run();
         } catch (RuntimeException ex) {
@@ -48,6 +53,8 @@ public class CucumberHeroProfilContext {
     public void reset() {
         this.playerId = PlayerId.generate();
         this.targetHeroProfileId = null;
+        this.lastCommand = null;
         this.caughtException = null;
+        this.heroCountBeforeExecute = 0;
     }
 }

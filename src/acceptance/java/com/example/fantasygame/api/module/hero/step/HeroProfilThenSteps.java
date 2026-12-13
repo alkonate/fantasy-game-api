@@ -46,19 +46,28 @@ public class HeroProfilThenSteps {
     public void laDemandeEstRefuseeCar(String errorName) {
         var caught = ctx.getCaughtException()
                 .orElseThrow(() -> new AssertionError("No caught exception"));
+        var command = ctx.getLastCommand();
 
         switch (errorName) {
-            case "HeroNameExists" -> {
-                var ex = requireExceptionType(caught, HeroNameExistsException.class);
-                var heroProfile = loadTargetHeroProfile();
-                assertEquals(
-                        new HeroNameExistsException(heroProfile.name().value()),
-                        ex,
-                        "Not the expected HeroNameExistsException"
-                );
-            }
+            case "HeroNameExists" -> assertEquals(
+                    new HeroNameExistsException(command.name().strip()),
+                    requireExceptionType(caught, HeroNameExistsException.class),
+                    "Not the expected HeroNameExistsException"
+            );
             default -> throw new IllegalArgumentException("Unknown refusal reason: " + errorName);
         }
+
+        // A refused creation creates no hero and informs no one
+        assertEquals(ctx.getHeroCountBeforeExecute(), ctx.getRepository().count(), "A hero profile was created");
+        assertEquals(0, ctx.getBus().count(), "An event was published");
+    }
+
+    @Then("Le profil du héros est créé pour le joueur")
+    public void leProfilDuHerosEstCreePourLeJoueur() {
+        ctx.getCaughtException().ifPresent(ex -> {
+            throw new AssertionError("Unexpected refusal: " + ex.getMessage(), ex);
+        });
+        assertEquals(ctx.getPlayerId(), loadTargetHeroProfile().playerId(), "The hero profile does not belong to the player");
     }
 
     @Then("Le profil du héros est enregistré avec:")

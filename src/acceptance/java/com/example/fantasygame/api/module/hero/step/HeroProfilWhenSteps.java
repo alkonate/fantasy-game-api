@@ -1,11 +1,10 @@
 package com.example.fantasygame.api.module.hero.step;
 
+import com.example.fantasygame.api.module.hero.application.CreateHeroProfileCommand;
 import com.example.fantasygame.api.module.hero.context.CucumberHeroProfilContext;
-import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.When;
 
-import javax.xml.crypto.Data;
 import java.util.Map;
 
 import static com.example.fantasygame.api.module.hero.helper.HeroProfileTestFixtures.createHeroProfileCommandFrom;
@@ -18,27 +17,19 @@ public class HeroProfilWhenSteps {
         this.ctx = context;
     }
 
-    @When("Le joueur demande à créer un profil de héros avec :")
-    public void JoueurDemandeCreeProfilHero(DataTable dataTable) {
+    @When("Le joueur crée le profil d'un héros avec :")
+    public void leJoueurCreeLeProfilDUnHeroAvec(DataTable dataTable) {
         Map<String, String> row = dataTable.asMap(String.class, String.class);
-        ctx.execute(() -> {
-            var command = createHeroProfileCommandFrom(row, ctx.getPlayerId().value());
-            var createdId = ctx.getService().create(command);
-            ctx.setTargetHeroProfileId(createdId);
-        });
+        create(createHeroProfileCommandFrom(row, ctx.getPlayerId().value()));
     }
 
-    @When("Le joueur demande à créer un profil de héros avec le même nom")
-    public void leJoueurDemandeACreerUnProfilDeHeroAvecLeMemeNom() {
-        var existingProfile = ctx.getRepository()
-                .findById(ctx.getTargetHeroProfileId())
-                .orElseThrow(() -> new AssertionError("No existing hero profile found in context"));
-        ctx.execute(() -> {
-            var command = createHeroProfileCommandWithName(
-                    ctx.getPlayerId().value(),
-                    existingProfile.name().value()
-            );
-            ctx.getService().create(command);
-        });
+    @When("Le joueur crée un profil de héros nommé {string}")
+    public void leJoueurCreeUnProfilDeHeroNomme(String name) {
+        create(createHeroProfileCommandWithName(ctx.getPlayerId().value(), name));
+    }
+
+    private void create(CreateHeroProfileCommand command) {
+        ctx.setLastCommand(command);
+        ctx.execute(() -> ctx.setTargetHeroProfileId(ctx.getService().create(command)));
     }
 }

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -134,14 +135,30 @@ class HeroProfileTest {
         assertEquals(AbilityType.INTELLIGENCE, profile(HeroSpecies.ELF, HeroClass.MAGE, all()).dominantAbility());
     }
 
+    // --- Starting gear ---
+
     @Test
-    void shouldExposeStartingWeaponOfTheClass_whenProfileIsCreated() {
-        assertEquals(WeaponType.STAFF, profile(HeroSpecies.ELF, HeroClass.MAGE, all()).startingWeapon());
+    void shouldEquipStartingWeaponOfTheClass_whenProfileIsCreated() {
+        assertEquals(WeaponType.LONGSWORD, profile(HeroSpecies.DWARF, HeroClass.WARRIOR, all()).equippedWeapon());
     }
 
     @Test
-    void shouldExposeStartingArmorOfTheClass_whenProfileIsCreated() {
-        assertEquals(ArmorType.NONE, profile(HeroSpecies.ELF, HeroClass.MAGE, all()).startingArmor());
+    void shouldEquipStartingArmorOfTheClass_whenProfileIsCreated() {
+        assertEquals(Optional.of(ArmorType.CHAIN_MAIL), profile(HeroSpecies.DWARF, HeroClass.WARRIOR, all()).equippedArmor());
+    }
+
+    @Test
+    void shouldCarryStartingWeaponAndArmor_whenProfileIsCreated() {
+        assertEquals(Inventory.of(WeaponType.BOW, ArmorType.LEATHER),
+                profile(HeroSpecies.ELF, HeroClass.RANGER, all()).inventory());
+    }
+
+    @Test
+    void shouldCarryOnlyStartingWeapon_whenClassStartsWithoutArmor() {
+        var mage = profile(HeroSpecies.ELF, HeroClass.MAGE, all());
+
+        assertEquals(Optional.empty(), mage.equippedArmor());
+        assertEquals(Inventory.of(WeaponType.STAFF), mage.inventory());
     }
 
     // --- Rejections (the rule itself is tested on the value object) ---
