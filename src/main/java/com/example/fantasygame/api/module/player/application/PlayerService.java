@@ -3,6 +3,7 @@ package com.example.fantasygame.api.module.player.application;
 import com.example.fantasygame.api.module.player.model.exception.EmailAlreadyExistsException;
 import com.example.fantasygame.api.module.player.model.exception.InvalidCredentialsException;
 import com.example.fantasygame.api.module.player.model.exception.PlayerValidationException;
+import com.example.fantasygame.api.module.player.model.exception.ProfileAccessDeniedException;
 import com.example.fantasygame.api.module.player.model.exception.UsernameAlreadyExistsException;
 import com.example.fantasygame.api.module.player.model.Guest;
 import com.example.fantasygame.api.module.player.model.PasswordHasher;
@@ -17,7 +18,7 @@ import com.example.fantasygame.api.shared.contracts.player.PlayerCreatedEvent;
 import java.util.Objects;
 import java.util.Optional;
 
-public class PlayerService implements CreatePlayerAccountUseCase, LoginPlayerUseCase {
+public class PlayerService implements CreatePlayerAccountUseCase, LoginPlayerUseCase, ViewPlayerProfileUseCase {
 
     private final PasswordHasher hasher;
     private final PlayerRepository repository;
@@ -58,6 +59,23 @@ public class PlayerService implements CreatePlayerAccountUseCase, LoginPlayerUse
         Player player = findByEmail(cmd.email()).orElseThrow(InvalidCredentialsException::new);
         player.authenticate(toPlainPassword(cmd.plainPassword()), hasher);
         return player.id();
+    }
+
+    @Override
+    public PlayerProfileView view(ViewPlayerProfileCommand cmd) {
+        Objects.requireNonNull(cmd, "cmd must not be null");
+        PlayerId requesterId = new PlayerId(cmd.requesterId());
+        PlayerId playerId = new PlayerId(cmd.playerId());
+
+        // Checked before loading: a refusal never reveals whether the other player exists.
+        if (!requesterId.equals(playerId)) {
+            throw new ProfileAccessDeniedException();
+        }
+
+        // The requester identity is trusted (authenticated), so the player is expected to exist.
+        Player player = repository.findById(playerId)
+                .orElseThrow(() -> new IllegalStateException("Authenticated player not found: " + playerId.value()));
+        return PlayerProfileView.of(player);
     }
 
     private Optional<Player> findByEmail(String email) {

@@ -158,4 +158,8 @@ L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendro
   `Guest` crée le `Player` ; `PlayerService` implémente `CreatePlayerAccountUseCase`.
 - Fait (branche `player/feat/login`) : connexion du joueur (`connexion_joueur.feature` : courriel,
   mauvais mot de passe, courriel inconnu) ; `PlayerService` implémente `LoginPlayerUseCase`.
+- Fait (branche `player/feat/view-profile`) : consultation du profil (`consultation_profil_joueur.feature` :
+  son propre profil, refus du profil d'un autre joueur). `ViewPlayerProfileCommand(requesterId, playerId)` ;
+  `ProfileAccessDeniedException` levée avant le chargement (ne révèle pas si l'autre joueur existe) ;
+  `PlayerProfileView` n'a aucun champ mot de passe.
 - À faire : choisir un héros, lancer la partie, puis partie, rencontres, combat.

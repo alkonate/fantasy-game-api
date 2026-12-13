@@ -1,8 +1,10 @@
 package com.example.fantasygame.api.module.player.step;
 
+import com.example.fantasygame.api.module.player.application.PlayerProfileView;
 import com.example.fantasygame.api.module.player.context.CucumberPlayerContext;
 import com.example.fantasygame.api.module.player.model.exception.EmailAlreadyExistsException;
 import com.example.fantasygame.api.module.player.model.exception.InvalidCredentialsException;
+import com.example.fantasygame.api.module.player.model.exception.ProfileAccessDeniedException;
 import com.example.fantasygame.api.module.player.model.exception.UsernameAlreadyExistsException;
 import com.example.fantasygame.api.module.player.model.Player;
 import com.example.fantasygame.api.module.player.model.valueobject.Email;
@@ -13,6 +15,7 @@ import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
 
@@ -77,6 +80,12 @@ public class PlayerThenSteps {
                 var ex = requireExceptionType(caught, EmailAlreadyExistsException.class);
                 assertEquals(new EmailAlreadyExistsException(ctx.getEmail().toString()).getMessage().toLowerCase(Locale.ROOT), ex.getMessage().toLowerCase(Locale.ROOT), "Not the expected EmailAlreadyExistsException");
             }
+            case "ProfileAccessDenied" -> {
+                var ex = requireExceptionType(caught, ProfileAccessDeniedException.class);
+                assertEquals(ProfileAccessDeniedException.MESSAGE, ex.getMessage());
+                assertNull(ctx.getProfileView(), "No profile must be returned");
+            }
+            default -> throw new IllegalArgumentException("Unknown refusal: " + exceptionType);
         }
     }
 
@@ -101,6 +110,36 @@ public class PlayerThenSteps {
         var ex = requireExceptionType(caught, InvalidCredentialsException.class);
         assertEquals(InvalidCredentialsException.MESSAGE, ex.getMessage());
         assertNull(ctx.getTargetPlayerId(), "No player must be authenticated");
+    }
+
+    @Then("Le profil affiché est :")
+    public void leProfilAfficheEst(DataTable dataTable) {
+        PlayerProfileView view = requireProfileView();
+        Map<String, String> expectedRow = dataTable.asMaps(String.class, String.class).getFirst();
+
+        assertEquals(ctx.getTargetPlayerId().value(), view.playerId(), "Profile of another player returned");
+        assertEquals(requireField(expectedRow, "username"), view.username());
+        assertEquals(requireField(expectedRow, "email"), view.email());
+    }
+
+    @And("Le mot de passe n'est pas renvoyé")
+    public void leMotDePasseNEstPasRenvoye() {
+        PlayerProfileView view = requireProfileView();
+        String hashed = ctx.getRepository().findById(ctx.getTargetPlayerId())
+                .orElseThrow(() -> new AssertionError("No player found in repository for id: " + ctx.getTargetPlayerId()))
+                .password().hashed();
+
+        assertTrue(Arrays.stream(PlayerProfileView.class.getRecordComponents())
+                        .noneMatch(component -> component.getName().toLowerCase(Locale.ROOT).contains("password")),
+                "The profile must not have a password field");
+        assertFalse(view.toString().contains(hashed), "The profile must not contain the password hash");
+    }
+
+    private PlayerProfileView requireProfileView() {
+        ctx.getCaughtException().ifPresent(ex -> {
+            throw new AssertionError("Expected profile to be returned, but failed with: " + ex.getMessage(), ex);
+        });
+        return ctx.getProfileView();
     }
 
     private <P, T extends IntegrationEvent<P>> T requireLastEvent(Class<T> eventType) {

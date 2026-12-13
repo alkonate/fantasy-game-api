@@ -34,4 +34,9 @@ public class InMemoryPlayerRepository implements PlayerRepository {
     public Optional<Player> findByEmail(Email email) {
         return players.values().stream().filter(player -> player.email().equals(email)).findFirst();
     }
+
+    @Override
+    public Optional<Player> findById(PlayerId id) {
+        return Optional.ofNullable(players.get(id));
+    }
 }
