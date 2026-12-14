@@ -11,7 +11,8 @@ Principe directeur : le serveur est la source de vérité. L'API exprime des act
 Stockage en mémoire seulement (aucune base de données dans cette version).
 
 ## Commandes
-Java 21, Maven (pas de wrapper dans le dépôt). Aucune application à lancer : pas encore de couche web.
+Java 21, Maven (pas de wrapper dans le dépôt). API REST avec Spring Boot 3.
+- `mvn spring-boot:run` : lance l'API (port 8080).
 - `mvn test` : tests unitaires seulement (`src/test`).
 - `mvn verify` : tests unitaires + tests d'acceptation Cucumber (classes `*AcceptanceTest`, via failsafe).
 - Un seul contexte : `mvn verify -Dit.test=HeroProfileAcceptanceTest` (unitaires : `mvn test -Dtest=NameTest`).
@@ -27,8 +28,10 @@ src/main/java/com/example/fantasygame/api/
       exception/                exceptions métier
       valueobject/              value objects et enums du domaine
     application/                <Action>UseCase (interface), <Action>Command (record), <Contexte>Service, gateways
-    infrastructure/             adapters en mémoire (InMemory<Agrégat>Repository)
-  shared/                       InMemoryEventBus
+    infrastructure/             adapters en mémoire (InMemory<Agrégat>Repository), <Contexte>Configuration (câblage Spring)
+      web/                      contrôleurs REST, DTO de requête / réponse, <Contexte>ExceptionHandler
+  shared/                       InMemoryEventBus, SharedConfiguration
+    web/                        authentification (jeton Bearer), format d'erreur commun, GlobalExceptionHandler
     contracts/                  IntegrationEvent, IntegrationEventBus
       <contexte>/               événements d'intégration publiés par ce contexte
 src/test/java/...               tests unitaires, même arborescence que main
@@ -56,8 +59,7 @@ src/acceptance/
   sauvegarde, publie les événements.
 - La commande est un DTO de types simples (String, Integer, UUID, Map). Le use case convertit en
   value objects (`Species.from`, `HeroClass.from`, `Abilities.chosenFromNames`, `new Name(...)`).
-- `playerId` doit venir de l'identité authentifiée, pas du corps de la requête (authentification non
-  précisée dans le document : question ouverte).
+- `playerId` vient de l'identité authentifiée (jeton), jamais du corps de la requête.
 - Les événements d'intégration ne portent que l'identité de l'agrégat (notification, pas de copie du contenu).
   Ils gardent des `UUID` et des `String`, jamais les types du domaine.
 
@@ -140,13 +142,41 @@ src/acceptance/
   Il n'y a donc pas de scénario « le lobby se ferme quand la partie est lancée » : la fermeture est une étape
   du lancement. `LobbyStatus` : `OPEN`, `LOCKED`, `CLOSED`.
 
+## Couche web (Spring Boot)
+- Spring reste dans `infrastructure` : aucune annotation Spring dans `model` ni `application`. Chaque contexte a une
+  `@Configuration` qui crée ses services avec `new`. Les contrôleurs reçoivent les interfaces `<Action>UseCase`.
+- Routes (seulement les use cases existants) : `POST /players` (J1), `POST /sessions` (J2), `GET /players/{playerId}` (J3),
+  `POST /lobbies` (L1), `GET /lobbies` et `GET /lobbies/{lobbyId}` (L2), `POST /lobbies/{lobbyId}/players` (L3),
+  `PUT /lobbies/{lobbyId}/players/{playerId}/hero` (L5, 403 `FORBIDDEN_ACTION` si `playerId` n'est pas le joueur authentifié),
+  `POST /lobbies/{lobbyId}/lock` (verrouiller, 204 ; action, pas de modification du statut par le client),
+  `POST /heroes` (201 + fiche du héros), `GET /heroes` (héros du joueur authentifié, du plus ancien au plus récent).
+- Fiche du héros : `CreateHeroProfileUseCase` renvoie `HeroProfileSheet` (codes du domaine) ; `HeroSheetResponse` la
+  traduit : clés de caractéristiques en minuscules avec `score` et `modifier`, `hitPoints.current` = `max` (un profil est
+  hors partie), objets `{id, name}` (`CHAIN_MAIL` → `chain-mail`, nom français du sujet, `ItemResponse`), `armor` null sans armure.
+  Corps de `POST /heroes` : `{name, species, heroClass, abilities: {strength, ...}}`.
+- Codes du héros : 400 `INVALID_REQUEST` (champ absent, espèce / classe / caractéristique inconnue ou manquante),
+  409 `HERO_NAME_TAKEN`, 422 `INVALID_HERO_NAME`, 422 `INVALID_ABILITY_SCORE` (`InvalidAbilityScoreException`,
+  sous-classe de `InvalidAbilityException` levée seulement pour un score hors de 3 à 18). Les espaces autour du nom
+  sont retirés (décision : pas de refus). Verrouillage : 403 `NOT_LOBBY_HOST`, 404 `LOBBY_NOT_FOUND`, 409 `LOBBY_NOT_OPEN` ;
+  `HeroNotChosenException` n'est pas mappée (500).
+- Authentification : toutes les routes sauf `POST /players` et `POST /sessions` exigent `Authorization: Bearer <jeton>`,
+  sinon 401 `NOT_AUTHENTICATED`. `POST /sessions` renvoie un jeton opaque (`SessionRegistry` en mémoire) ;
+  `AuthenticationInterceptor` le résout et injecte `AuthenticatedPlayer` dans les contrôleurs. La session appartient à
+  la couche web, pas au domaine (`login` retourne seulement le `PlayerId`).
+- Erreurs : toujours `{"error": "CODE", "description": "..."}` (`ApiError`). 400 requête mal formée ou format invalide,
+  401 non authentifié ou identifiants refusés, 403 interdit, 404 introuvable, 409 conflit d'état, 422 refus d'une règle.
+  Chaque contexte mappe ses exceptions dans son `<Contexte>ExceptionHandler` (`@Order(1)`) ; `GlobalExceptionHandler`
+  (dernier) gère l'authentification, les erreurs du framework et l'inattendu (500). Un champ absent dans le corps est
+  refusé par le constructeur du DTO de requête (400 `INVALID_REQUEST`).
+- Tests web : `@SpringBootTest` + MockMvc sur le vrai câblage (`<Contrôleur>Test`), état préparé par l'API
+  (`ApiTestClient`) ; le contexte Spring est partagé, chaque test crée des joueurs uniques.
+- Failsafe teste `target/classes` (le jar est repackagé par Spring Boot).
+
 ## Questions ouvertes (à confirmer avec le client)
 - Double espace dans un nom (« Jean  Pierre ») : permis ?
 - XP au-delà du niveau 5 : plafonnée ou seulement le niveau ?
 - Que survit à la fin d'une partie (niveau, XP, inventaire) ?
-- Authentification : d'où vient `playerId` ? Mécanisme attendu pour le maintien de la session (jeton ?
-  durée ? déconnexion ?). Décision provisoire : `login` retourne le `PlayerId` ; la session sera gérée par
-  la future couche web, pas par le domaine.
+- Session : durée de vie du jeton ? déconnexion ? (aujourd'hui : jeton sans expiration, perdu au redémarrage.)
 - Lancer une partie : qu'est-ce qui peut faire échouer la création de la partie (et donc déclencher la
   compensation de la saga) ? Un héros supprimé entre-temps ?
 - Liste des lobbys ouverts : dans quel ordre (plus ancien d'abord ?) ? Pour l'instant non spécifié.
