@@ -16,6 +16,9 @@ Java 21, Maven (pas de wrapper dans le dépôt). API REST avec Spring Boot 3.
 - `mvn test` : tests unitaires seulement (`src/test`).
 - `mvn verify` : tests unitaires + tests d'acceptation Cucumber (classes `*AcceptanceTest`, via failsafe).
 - Un seul contexte : `mvn verify -Dit.test=HeroProfileAcceptanceTest` (unitaires : `mvn test -Dtest=NameTest`).
+- Tests unitaires et web d'un seul module : `mvn test -Dtest=HeroUnitTestSuite` (aussi `LobbyUnitTestSuite`,
+  `PlayerUnitTestSuite`, `SharedUnitTestSuite`). Suites JUnit `@SelectPackages`, moteur Jupiter seulement ; le nom
+  ne finit pas par `Test`, donc surefire ne les lance pas en plus dans `mvn test` (pas de double exécution).
 - `src/acceptance/java` et `src/acceptance/resources` sont ajoutés aux sources de test par
   `build-helper-maven-plugin`. Ils sont donc compilés aussi par `mvn test` : un code d'acceptance qui ne
   compile pas bloque les tests unitaires.
