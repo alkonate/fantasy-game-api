@@ -2,7 +2,9 @@ package com.example.fantasygame.api.module.lobby.model;
 
 import com.example.fantasygame.api.module.lobby.model.exception.PlayerInLobbyOrMatchException;
 import com.example.fantasygame.api.module.lobby.model.entity.Player;
+import com.example.fantasygame.api.module.lobby.model.exception.HeroNotChosenException;
 import com.example.fantasygame.api.module.lobby.model.exception.LobbyFullException;
+import com.example.fantasygame.api.module.lobby.model.exception.NotLobbyHostException;
 import com.example.fantasygame.api.module.lobby.model.exception.LobbyNotOpenException;
 import com.example.fantasygame.api.module.lobby.model.exception.PlayerNotInLobbyException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.HeroId;
@@ -81,6 +83,28 @@ public class Lobby {
                 .findFirst()
                 .orElseThrow(() -> new PlayerNotInLobbyException(id, playerId));
         member.chooseHero(heroId);
+    }
+
+    /**
+     * The host freezes the team before the game starts: only an open lobby can be locked,
+     * and only once every member has chosen a hero.
+     */
+    public void lock(PlayerId requesterId) {
+        Objects.requireNonNull(requesterId, "Player id is required");
+
+        if (!hostId.equals(requesterId)) {
+            throw new NotLobbyHostException(id, requesterId);
+        }
+
+        if (status != LobbyStatus.OPEN) {
+            throw new LobbyNotOpenException(id);
+        }
+
+        if (players.stream().anyMatch(player -> player.getSelectedHero().isEmpty())) {
+            throw new HeroNotChosenException(id);
+        }
+
+        status = LobbyStatus.LOCKED;
     }
 
     public boolean hasPlayer(PlayerId playerId) {
