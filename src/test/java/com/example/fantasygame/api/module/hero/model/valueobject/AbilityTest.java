@@ -1,6 +1,7 @@
 package com.example.fantasygame.api.module.hero.model.valueobject;
 
 import com.example.fantasygame.api.module.hero.model.exception.InvalidAbilityException;
+import com.example.fantasygame.api.module.hero.model.exception.InvalidAbilityScoreException;
 import com.example.fantasygame.api.module.hero.model.valueobject.Ability;
 import com.example.fantasygame.api.module.hero.model.valueobject.AbilityType;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ class AbilityTest {
     @ParameterizedTest
     @ValueSource(ints = {2, 19, 0, -1})
     void shouldThrowInvalidAbilityException_whenChosenScoreIsOutOfRange(int score) {
-        assertThrows(InvalidAbilityException.class, () -> Ability.chosen(AbilityType.STRENGTH, score));
+        assertThrows(InvalidAbilityScoreException.class, () -> Ability.chosen(AbilityType.STRENGTH, score));
     }
 
     // --- Bonus ---

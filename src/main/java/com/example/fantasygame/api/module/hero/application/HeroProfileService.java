@@ -25,7 +25,7 @@ public class HeroProfileService implements CreateHeroProfileUseCase, ListHeroPro
     }
 
     @Override
-    public HeroProfileId create(CreateHeroProfileCommand cmd) {
+    public HeroProfileSheet create(CreateHeroProfileCommand cmd) {
         var playerId = new PlayerId(cmd.playerId());
         var name = Name.fromInput(cmd.name());
         if (repository.findByName(name).isPresent()) {
@@ -41,11 +41,11 @@ public class HeroProfileService implements CreateHeroProfileUseCase, ListHeroPro
                 clock.instant()
         );
 
-        var profileId = repository.save(profile).id();
+        var saved = repository.save(profile);
 
-        bus.publish(HeroProfileCreatedEvent.of(profileId.value(),playerId.value(),profile.name().value()));
+        bus.publish(HeroProfileCreatedEvent.of(saved.id().value(), playerId.value(), saved.name().value()));
 
-        return profileId;
+        return HeroProfileSheet.of(saved);
     }
 
     @Override

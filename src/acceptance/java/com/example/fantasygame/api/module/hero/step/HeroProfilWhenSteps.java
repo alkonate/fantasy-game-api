@@ -4,6 +4,7 @@ import com.example.fantasygame.api.module.hero.application.CreateHeroProfileComm
 import com.example.fantasygame.api.module.hero.application.ListHeroProfilesCommand;
 import com.example.fantasygame.api.module.hero.context.CucumberHeroProfilContext;
 import com.example.fantasygame.api.module.hero.model.valueobject.PlayerId;
+import com.example.fantasygame.api.module.hero.model.valueobject.HeroProfileId;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.When;
 
@@ -46,6 +47,6 @@ public class HeroProfilWhenSteps {
 
     private void create(CreateHeroProfileCommand command) {
         ctx.setLastCommand(command);
-        ctx.execute(() -> ctx.setTargetHeroProfileId(ctx.getService().create(command)));
+        ctx.execute(() -> ctx.setTargetHeroProfileId(new HeroProfileId(ctx.getService().create(command).id())));
     }
 }

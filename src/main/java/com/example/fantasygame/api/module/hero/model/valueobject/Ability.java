@@ -1,6 +1,7 @@
 package com.example.fantasygame.api.module.hero.model.valueobject;
 
 import com.example.fantasygame.api.module.hero.model.exception.InvalidAbilityException;
+import com.example.fantasygame.api.module.hero.model.exception.InvalidAbilityScoreException;
 
 import java.util.Objects;
 
@@ -20,7 +21,7 @@ public record Ability(AbilityType type, int score) {
     /** Score chosen by the player: between 3 and 18. */
     public static Ability chosen(AbilityType type, int score) {
         if (score < MIN_CHOSEN || score > MAX_CHOSEN) {
-            throw new InvalidAbilityException(
+            throw new InvalidAbilityScoreException(
                     type + " must be between " + MIN_CHOSEN + " and " + MAX_CHOSEN + ".");
         }
         return new Ability(type, score);
