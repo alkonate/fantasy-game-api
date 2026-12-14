@@ -2,7 +2,9 @@ package com.example.fantasygame.api.module.lobby.model;
 
 import com.example.fantasygame.api.module.lobby.model.exception.PlayerInLobbyOrMatchException;
 import com.example.fantasygame.api.module.lobby.model.entity.Player;
+import com.example.fantasygame.api.module.lobby.model.exception.HeroNotChosenException;
 import com.example.fantasygame.api.module.lobby.model.exception.LobbyFullException;
+import com.example.fantasygame.api.module.lobby.model.exception.NotLobbyHostException;
 import com.example.fantasygame.api.module.lobby.model.exception.LobbyNotOpenException;
 import com.example.fantasygame.api.module.lobby.model.exception.PlayerNotInLobbyException;
 import com.example.fantasygame.api.module.lobby.model.valueobject.HeroId;
@@ -453,6 +455,79 @@ class LobbyTest {
             Lobby lobby = lobby(LobbyStatus.OPEN, Player.of(memberId));
 
             assertThrows(NullPointerException.class, () -> lobby.chooseHero(memberId, null));
+        }
+    }
+
+    @Nested
+    class Lock {
+
+        private final PlayerId hostId = PlayerId.generate();
+        private final PlayerId memberId = PlayerId.generate();
+
+        private Lobby lobby(LobbyStatus status, Player... members) {
+            List<Player> players = new ArrayList<>();
+            players.add(Player.withHero(hostId, HeroId.generate()));
+            players.addAll(List.of(members));
+            return Lobby.restore()
+                    .withId(LobbyId.generate())
+                    .hostedBy(hostId)
+                    .withPlayers(players)
+                    .status(status)
+                    .build();
+        }
+
+        @Test
+        void shouldLockLobby_whenHostLocksOpenLobbyWhereEveryMemberChoseAHero() {
+            Lobby lobby = lobby(LobbyStatus.OPEN, Player.withHero(memberId, HeroId.generate()));
+
+            lobby.lock(hostId);
+
+            assertEquals(LobbyStatus.LOCKED, lobby.getStatus());
+        }
+
+        @Test
+        void shouldLockLobby_whenHostIsAloneWithAHero() {
+            Lobby lobby = lobby(LobbyStatus.OPEN);
+
+            lobby.lock(hostId);
+
+            assertEquals(LobbyStatus.LOCKED, lobby.getStatus());
+        }
+
+        @Test
+        void shouldRefuse_whenRequesterIsNotTheHost() {
+            Lobby lobby = lobby(LobbyStatus.OPEN, Player.withHero(memberId, HeroId.generate()));
+
+            var ex = assertThrows(NotLobbyHostException.class, () -> lobby.lock(memberId));
+
+            assertEquals(new NotLobbyHostException(lobby.getId(), memberId), ex);
+            assertEquals(LobbyStatus.OPEN, lobby.getStatus());
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = LobbyStatus.class, names = {"LOCKED", "CLOSED"})
+        void shouldRefuse_whenLobbyIsNotOpen(LobbyStatus status) {
+            Lobby lobby = lobby(status);
+
+            assertThrows(LobbyNotOpenException.class, () -> lobby.lock(hostId));
+            assertEquals(status, lobby.getStatus());
+        }
+
+        @Test
+        void shouldRefuse_whenAMemberHasNotChosenAHero() {
+            Lobby lobby = lobby(LobbyStatus.OPEN, Player.of(memberId));
+
+            var ex = assertThrows(HeroNotChosenException.class, () -> lobby.lock(hostId));
+
+            assertEquals(new HeroNotChosenException(lobby.getId()), ex);
+            assertEquals(LobbyStatus.OPEN, lobby.getStatus());
+        }
+
+        @Test
+        void shouldFail_whenRequesterIsNull() {
+            Lobby lobby = lobby(LobbyStatus.OPEN);
+
+            assertThrows(NullPointerException.class, () -> lobby.lock(null));
         }
     }
 }

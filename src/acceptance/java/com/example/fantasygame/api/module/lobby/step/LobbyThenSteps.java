@@ -2,7 +2,9 @@ package com.example.fantasygame.api.module.lobby.step;
 
 import com.example.fantasygame.api.module.lobby.context.LobbyCucumberContext;
 import com.example.fantasygame.api.module.lobby.model.entity.Player;
+import com.example.fantasygame.api.module.lobby.model.exception.HeroNotChosenException;
 import com.example.fantasygame.api.module.lobby.model.exception.HeroNotFoundException;
+import com.example.fantasygame.api.module.lobby.model.exception.NotLobbyHostException;
 import com.example.fantasygame.api.module.lobby.model.exception.LobbyFullException;
 import com.example.fantasygame.api.module.lobby.model.exception.PlayerNotInLobbyException;
 import com.example.fantasygame.api.module.lobby.model.exception.LobbyNotFoundException;
@@ -12,6 +14,7 @@ import com.example.fantasygame.api.module.lobby.model.exception.LobbyNotOpenExce
 import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyStatus;
 import com.example.fantasygame.api.shared.contracts.IntegrationEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.HeroChosenInLobbyEvent;
+import com.example.fantasygame.api.shared.contracts.lobby.LobbyLockedEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyEvent;
 import com.example.fantasygame.api.module.lobby.application.LobbyDetails;
@@ -41,6 +44,14 @@ public class LobbyThenSteps {
     public void lobbyEstOuvert() {
         Lobby lobby = loadTargetLobby();
         assertEquals(LobbyStatus.OPEN, lobby.getStatus(), "Expected lobby status to be OPEN");
+    }
+
+    @Then("Le lobby est verrouillé")
+    public void lobbyEstVerrouille() {
+        ctx.getCaughtException().ifPresent(ex -> {
+            throw new AssertionError("Unexpected refusal: " + ex.getMessage(), ex);
+        });
+        assertEquals(LobbyStatus.LOCKED, loadTargetLobby().getStatus(), "Expected lobby status to be LOCKED");
     }
 
     @And("Le joueur est l'hôte et le seul joueur du lobby")
@@ -76,6 +87,10 @@ public class LobbyThenSteps {
                 var payload = requireLastEvent(HeroChosenInLobbyEvent.class).payload();
                 assertEquals(ctx.getTargetLobbyId().value(), payload.lobbyId(), "Unexpected lobbyId in HeroChosenInLobby event");
                 assertEquals(ctx.getCurrentPlayerId().value(), payload.playerId(), "Unexpected playerId in HeroChosenInLobby event");
+            }
+            case "LobbyLocked" -> {
+                var payload = requireLastEvent(LobbyLockedEvent.class).payload();
+                assertEquals(ctx.getTargetLobbyId().value(), payload.lobbyId(), "Unexpected lobbyId in LobbyLocked event");
             }
             default -> throw new IllegalArgumentException("Unknown Event : " + eventName);
         }
@@ -118,6 +133,18 @@ public class LobbyThenSteps {
                         ex,
                         "Not the expected PlayerNotInLobbyException"
                 );
+            }
+            case "NotLobbyHost" -> {
+                var ex = requireExceptionType(caught, NotLobbyHostException.class);
+                assertEquals(
+                        new NotLobbyHostException(ctx.getTargetLobbyId(), ctx.getCurrentPlayerId()),
+                        ex,
+                        "Not the expected NotLobbyHostException"
+                );
+            }
+            case "HeroNotChosen" -> {
+                var ex = requireExceptionType(caught, HeroNotChosenException.class);
+                assertEquals(new HeroNotChosenException(ctx.getTargetLobbyId()), ex, "Not the expected HeroNotChosenException");
             }
             default -> throw new IllegalArgumentException("Unknown refusal reason: " + errorName);
         }

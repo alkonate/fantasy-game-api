@@ -11,13 +11,14 @@ import com.example.fantasygame.api.module.lobby.model.valueobject.LobbyId;
 import com.example.fantasygame.api.module.lobby.model.valueobject.PlayerId;
 import com.example.fantasygame.api.shared.contracts.IntegrationEventBus;
 import com.example.fantasygame.api.shared.contracts.lobby.HeroChosenInLobbyEvent;
+import com.example.fantasygame.api.shared.contracts.lobby.LobbyLockedEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.LobbyOpenEvent;
 import com.example.fantasygame.api.shared.contracts.lobby.PlayerJoinedLobbyEvent;
 
 import java.util.List;
 
 public class LobbyService implements OpenLobbyUseCase, JoinLobbyUseCase, ListOpenLobbiesUseCase, ChooseHeroUseCase,
-        ViewLobbyDetailsUseCase {
+        ViewLobbyDetailsUseCase, LockLobbyUseCase {
     private final LobbyRepository repository;
     private final IntegrationEventBus bus;
     private final MatchGateway matchService;
@@ -107,5 +108,19 @@ public class LobbyService implements OpenLobbyUseCase, JoinLobbyUseCase, ListOpe
         }
 
         return LobbyDetails.of(lobby);
+    }
+
+    @Override
+    public void lock(LockLobbyCommand cmd) {
+        var lobbyId = new LobbyId(cmd.lobbyId());
+        var playerId = new PlayerId(cmd.playerId());
+
+        var lobby = repository.findById(lobbyId)
+                .orElseThrow(() -> new LobbyNotFoundException(lobbyId));
+
+        lobby.lock(playerId);
+        repository.save(lobby);
+
+        bus.publish(LobbyLockedEvent.of(lobbyId.value()));
     }
 }

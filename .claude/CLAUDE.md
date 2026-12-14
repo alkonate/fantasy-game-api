@@ -131,15 +131,14 @@ src/acceptance/
 - Quand l'hôte quitte le lobby, le lobby est fermé.
 - On ne peut rejoindre qu'un lobby ouvert (refus distincts pour verrouillé et fermé).
 
-## Lancer une partie : saga orchestrée (décision d'architecture)
-Le lancement traverse deux contextes (lobby, partie). Un orchestrateur enchaîne :
-1. le lobby vérifie ses règles (au moins l'hôte, tous les héros choisis) et passe à **verrouillé** :
-   plus personne ne peut rejoindre ni partir ;
-2. le contexte partie crée la partie avec les joueurs et leurs héros ;
-3. succès : le lobby passe à **fermé** ; échec : compensation, le lobby revient à **ouvert**.
-Il n'y a donc pas de scénario « le lobby se ferme quand la partie est lancée » : la fermeture est une étape
-de la saga, testée dans les scénarios de l'orchestrateur. `LobbyStatus` : `OPEN`, `LOCKED`, `CLOSED`.
-L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendront avec la story « lancer la partie ».
+## Verrouiller le lobby, puis lancer une partie
+- Verrouiller est une action de l'hôte (`verrouiller_lobby.feature`) : seul l'hôte (`NotLobbyHostException`),
+  lobby `OPEN` (`LobbyNotOpenException`), chaque membre a choisi un héros (`HeroNotChosenException`). Le lobby
+  passe à **verrouillé** (`LOCKED`) : plus personne ne peut rejoindre ni changer de héros. Événement `LobbyLockedEvent(lobbyId)`.
+- Lancer la partie (à venir) traverse deux contextes (lobby, partie) : le contexte partie crée la partie avec les
+  joueurs et leurs héros ; succès : le lobby passe à **fermé** ; échec : compensation, le lobby revient à **ouvert**.
+  Il n'y a donc pas de scénario « le lobby se ferme quand la partie est lancée » : la fermeture est une étape
+  du lancement. `LobbyStatus` : `OPEN`, `LOCKED`, `CLOSED`.
 
 ## Questions ouvertes (à confirmer avec le client)
 - Double espace dans un nom (« Jean  Pierre ») : permis ?
@@ -190,4 +189,6 @@ L'orchestrateur et les transitions (verrouiller, fermer, déverrouiller) viendro
   `ViewLobbyDetailsUseCase.viewDetails(ViewLobbyDetailsCommand(lobbyId, requesterId))` ; vue
   `LobbyDetails(lobbyId, hostId, status, members)` avec `Member(playerId, heroId)` (`heroId` null si aucun choix),
   identifiants seulement. Ordre des membres non spécifié.
+- Fait (branche `lobby/feat/lock_lobby`) : verrouiller le lobby (`Lobby.lock(PlayerId)`, `LockLobbyUseCase`,
+  `LockLobbyCommand(lobbyId, playerId)`).
 - À faire : lancer la partie, puis partie, rencontres, combat.

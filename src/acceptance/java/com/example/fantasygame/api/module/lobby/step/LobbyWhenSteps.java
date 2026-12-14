@@ -2,6 +2,7 @@ package com.example.fantasygame.api.module.lobby.step;
 
 import com.example.fantasygame.api.module.lobby.application.ChooseHeroCommand;
 import com.example.fantasygame.api.module.lobby.application.JoinLobbyCommand;
+import com.example.fantasygame.api.module.lobby.application.LockLobbyCommand;
 import com.example.fantasygame.api.module.lobby.application.OpenLobbyCommand;
 import com.example.fantasygame.api.module.lobby.application.ViewLobbyDetailsCommand;
 import com.example.fantasygame.api.module.lobby.context.LobbyCucumberContext;
@@ -65,6 +66,18 @@ public class LobbyWhenSteps {
         );
         ctx.actAs(alias);
         ctx.execute(() -> ctx.getLobbyService().viewDetails(new ViewLobbyDetailsCommand(
+                targetLobbyId.value(),
+                ctx.getCurrentPlayerId().value())));
+    }
+
+    @When("Le joueur {string} verrouille le lobby")
+    public void leJoueurVerrouilleLeLobby(String alias) {
+        LobbyId targetLobbyId = Objects.requireNonNull(
+                ctx.getTargetLobbyId(),
+                "targetLobbyId must be set before locking a lobby"
+        );
+        ctx.actAs(alias);
+        ctx.execute(() -> ctx.getLobbyService().lock(new LockLobbyCommand(
                 targetLobbyId.value(),
                 ctx.getCurrentPlayerId().value())));
     }
